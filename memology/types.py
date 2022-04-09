@@ -198,7 +198,12 @@ class Memology:
     def __init__(self) -> None:
         pass
 
-    async def get_lobby_list(self):
+    def get_lobby(self, lobby_name):
+        if lobby_name not in self.lobbies.keys():
+            raise ValueError(f"Lobby with name {lobby_name} does not exist.")
+        return self.lobbies[lobby_name]
+
+    def get_lobby_list(self):
         return self.lobbies.keys()
 
     def create_lobby(self, lobby_name: str, creator: str):
@@ -208,6 +213,8 @@ class Memology:
         self.users[creator].change_lobby(lobby_name=lobby_name)
 
     def rename_lobby(self, old_name: str, new_name: str):
+        if old_name in self.lobbies.keys():
+            raise ValueError(f"Lobby with name {old_name} does not exist.")
         if new_name in self.lobbies.keys():
             raise ValueError(f"Lobby with name {new_name} already exists.")
         self.lobbies[new_name] = self.lobbies[old_name]
@@ -217,6 +224,6 @@ class Memology:
         if self.users[uuid].lobby_name is not None:
             raise ValueError("You are in other lobby.")
         if lobby_name not in self.lobbies:
-            raise ValueError("Lobby with that name does not exist.")
+            raise ValueError(f"Lobby with name {lobby_name} does not exist.")
         self.users[uuid].lobby_name = lobby_name
         self.lobbies[lobby_name].add_user(uuid)
