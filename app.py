@@ -1,11 +1,10 @@
 import asyncio
-from platform import platform
 from starlette.websockets import WebSocket, WebSocketState
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import JSONResponse
 from memology import utils
-from memology.types import GameState, Memology, Player, User
-from fastapi import Cookie, FastAPI, Response
+from memology.types import GameState, Memology, Player
+from fastapi import Cookie, FastAPI
 from memology.exceptions import *
 from passlib.hash import bcrypt
 from datetime import datetime
@@ -22,13 +21,17 @@ templates = Jinja2Templates(directory="templates")
 game = Memology()
 users_db: aiosqlite.Connection = None
 
+
 async def verify_token(token):
     decoded = jwt.decode(token, SECRET_KEY, ALGORITHM)
     assert isinstance(decoded, dict)
     assert "uuid" in decoded
-    if datetime.now().timestamp() > decoded['exp_ts']:
+    if datetime.now().timestamp() > decoded["exp_ts"]:
         raise TimeoutError("Token has expired.")
-    return decoded['uuid']
+    uuid = decoded["uuid"]
+    assert uuid in game.users
+    return uuid
+
 
 @app.get("/api/v0/login")
 async def login(username: str, password: str = None):
@@ -74,29 +77,36 @@ async def register(username: str, password: str):
 
 
 @app.get("/api/v0/getLobbyList")
-async def lobbies():
-    return await game.get_lobby_list()
+async def lobbies(token: str):
+    try:
+        verify_token(token)
+    except TimeoutError as e:
+        return {"success": 0, "error": str(e)}
+    except AssertionError:
+        return {"success": 0, "error": "Invalid token."}
+    return {"success": 1, "lobbies": game.get_lobby_list()}
 
 
 @app.get("/api/v0/getLobby")
 async def get_lobby(token: str, lobby_name: str):
     try:
         verify_token(token)
+        lobby = game.get_lobby(lobby_name)
     except ValueError as e:
         return {"success": 0, "error": str(e)}
     except TimeoutError as e:
         return {"success": 0, "error": str(e)}
     except AssertionError:
         return {"success": 0, "error": "Invalid token."}
-    lobby = game.lobbies[lobby_name]
     return {
         "success": 1,
         "lobby": {
             "users": await utils.serialize(lobby.players.values()),
             "admin_uuid": lobby.admin,
-            "game_state": lobby.game.state if lobby.game else 0
-        }
+            "game_state": lobby.game.state if lobby.game else 0,
+        },
     }
+
 
 @app.get("/api/v0/joinLobby")
 async def join(token, lobby_name, role):
@@ -109,6 +119,7 @@ async def join(token, lobby_name, role):
     except AssertionError:
         return {"success": 0, "error": "Invalid token."}
     game.join_lobby(lobby_name, uuid)
+
 
 @app.get("/")
 async def root():
@@ -137,11 +148,11 @@ async def ws_syncer(websocket: WebSocket, uuid: str):
             },
         }
         if state == GameState.PLAYERS_CHOOSING or state == GameState.JUDGE_CHOOSING:
-            event["event_data"]['current_meme'] = meme
-            event["event_data"]['table'] = table
+            event["event_data"]["current_meme"] = meme
+            event["event_data"]["table"] = table
         if state == GameState.ROUND_END:
-            event["event_data"]['current_meme'] = meme
-            event["event_data"]['won_card'] = meme
+            event["event_data"]["current_meme"] = meme
+            event["event_data"]["won_card"] = meme
         await websocket.send_json()
 
 
@@ -172,7 +183,7 @@ async def websocket_endpoint(websocket: WebSocket):
     try:
         assert isinstance(resp_json, dict)
         assert "token" in resp_json.keys()
-        uuid = verify_token(resp_json['token'])
+        uuid = verify_token(resp_json["token"])
     except:
         await websocket.close(1008)
     if uuid not in game.users:
