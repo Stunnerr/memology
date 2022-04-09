@@ -1,0 +1,177 @@
+import asyncio
+from platform import platform
+from starlette.websockets import WebSocket, WebSocketState
+from fastapi.templating import Jinja2Templates
+from fastapi.responses import JSONResponse
+from memology import utils
+from memology.types import GameState, Memology, Player, User
+from fastapi import Cookie, FastAPI, Response
+from memology.exceptions import *
+from passlib.hash import bcrypt
+from datetime import datetime
+from uuid import uuid4
+from jose import jwt
+import aiosqlite
+import uvicorn
+import json
+
+SECRET_KEY = "ed4bb5fcd1994dc76813322ad62e4eb307ef4dac5635fa59d76cbe0b1c955e2a"
+ALGORITHM = "HS256"
+
+app = FastAPI(debug=True)
+templates = Jinja2Templates(directory="templates")
+game = Memology()
+users_db: aiosqlite.Connection = None
+
+
+@app.get("/api/v0/login")
+async def login(username: str, password: str = None):
+    anon = password is None
+    if not anon:
+        cursor = await users_db.execute(
+            "SELECT * FROM users WHERE username=(?)", (username.lower(),)
+        )
+        row = await cursor.fetchone()
+        if not bcrypt.verify(password, row[2]):
+            return {"success": 0, "error": "Invalid username or password."}
+    uuid = uuid4().hex if anon else row[0]
+    ts = datetime.now().timestamp()
+    token = jwt.encode(
+        {"uuid": uuid, "exp_ts": ts + 1209600}, SECRET_KEY, algorithm=ALGORITHM
+    )
+    resp = JSONResponse({"success": 1, "token": token})
+    resp.set_cookie(key="memetoken", value=token)
+    return resp
+
+
+@app.get("/api/v0/register")
+async def register(username: str, password: str):
+    username = username.lower()
+    cursor = await users_db.execute("SELECT * FROM users WHERE username=?", (username,))
+    print(cursor.arraysize)
+    if cursor.arraysize > 0:
+        return {"success": 0, "error": "User with that name already exists."}
+    uuid = uuid4().hex
+    cursor = await cursor.execute(
+        "INSERT INTO users VALUES(?, ?, ?, 'user', 0)",
+        (uuid, username, bcrypt.hash(password)),
+    )
+    await cursor.close()
+    await users_db.commit()
+    ts = datetime.now().timestamp()
+    token = jwt.encode(
+        {"uuid": uuid, "exp_ts": ts + 1209600}, SECRET_KEY, algorithm=ALGORITHM
+    )
+    resp = JSONResponse({"success": 1, "token": token})
+    resp.set_cookie(key="memetoken", value=token)
+    return resp
+
+
+@app.get("/api/v0/getLobbyList")
+async def lobbies():
+    return await game.get_lobbies()
+
+
+@app.get("/api/v0/getLobby")
+async def get_lobby(lobby_name: str):
+    pass
+
+@app.get("/api/v0/joinLobby")
+async def join(token, lobby_name, role):
+    game.join_lobby(lobby_name, )
+    pass
+
+
+
+
+@app.get("/")
+async def root():
+    pass
+
+
+async def ws_syncer(websocket: WebSocket, uuid: str):
+    lobby_game = game.lobbies[game.users[uuid].lobby_name].game
+    prev_number = -1
+    while websocket.client_state == WebSocketState.CONNECTED:
+        if prev_number == lobby_game.event_number:
+            await asyncio.sleep(0.5)
+            continue
+        event_time = lobby_game.timer_start
+        wait_time = lobby_game.timer_time
+        state = lobby_game.state
+        table = await utils.serialize(lobby_game.table)
+        hand = await utils.serialize(lobby_game.players[uuid].hand)
+        meme = lobby_game.current_meme
+        event = {
+            "event_type": "sync",
+            "event_data": {
+                "timer": {"timer_start": event_time, "timer_time": wait_time},
+                "game_state": state,
+                "hand": hand,
+            },
+        }
+        if state == GameState.PLAYERS_CHOOSING or state == GameState.JUDGE_CHOOSING:
+            event["event_data"]['current_meme'] = meme
+            event["event_data"]['table'] = table
+        if state == GameState.ROUND_END:
+            event["event_data"]['current_meme'] = meme
+            event["event_data"]['won_card'] = meme
+        await websocket.send_json()
+
+
+async def ws_query(websocket: WebSocket, player: Player):
+    while websocket.client_state == WebSocketState.CONNECTED:
+        q = player.get_question()
+        if q is not None:
+            await websocket.send_json(
+                {
+                    "event_type": "ask",
+                    "event_data": {"type": q[0], "cards": await utils.serialize(q[1])},
+                }
+            )
+            try:
+                ans = await websocket.receive_json()
+                assert isinstance(ans, dict)
+                assert "chosen" in ans
+            except:
+                await websocket.close(1007)
+            player.chosen_card = next([x for x in q[1] if x.uid == ans["chosen"]])
+        await asyncio.sleep(0.5)
+
+
+@app.websocket("/ws")
+async def websocket_endpoint(websocket: WebSocket):
+    await websocket.accept()
+    resp_json = await websocket.receive_json()
+    try:
+        assert isinstance(resp_json, dict)
+        assert "token" in resp_json.keys()
+        decoded = jwt.decode(resp_json["token"], SECRET_KEY, ALGORITHM)
+        assert isinstance(decoded, dict)
+        assert "uuid" in decoded
+    except:
+        await websocket.close(1008)
+    uuid = decoded["uuid"]
+    if uuid not in game.users:
+        await websocket.close(1002)
+    player = game.lobbies[game.users[uuid].lobby_name].game.players[uuid]
+    await websocket.send_json(
+        {"event_type": "conn_report", "event_data": {"connected": 1}}
+    )
+    await asyncio.gather(ws_query(websocket, player), ws_syncer(websocket, uuid))
+
+
+@app.on_event("startup")
+async def startup():
+    global users_db
+    users_db = await aiosqlite.connect("users.db")
+
+
+@app.on_event("shutdown")
+async def shutdown():
+    global users_db
+    await users_db.close()
+
+
+if __name__ == "__main__":
+    uvicorn.run(app, host="0.0.0.0", port=8000)
