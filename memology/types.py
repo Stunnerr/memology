@@ -210,7 +210,9 @@ class Memology:
         if lobby_name in self.lobbies.keys():
             raise ValueError(f"Lobby with name {lobby_name} already exists.")
         self.lobbies[lobby_name] = Lobby(name=lobby_name, uuid=creator)
-        self.users[creator].change_lobby(lobby_name=lobby_name)
+        self.join_lobby(lobby_name, creator)
+        
+        
 
     def rename_lobby(self, old_name: str, new_name: str):
         if old_name in self.lobbies.keys():
