@@ -13,7 +13,6 @@ from uuid import uuid4
 from jose import jwt
 import aiosqlite
 import uvicorn
-import json
 
 SECRET_KEY = "ed4bb5fcd1994dc76813322ad62e4eb307ef4dac5635fa59d76cbe0b1c955e2a"
 ALGORITHM = "HS256"
@@ -23,6 +22,13 @@ templates = Jinja2Templates(directory="templates")
 game = Memology()
 users_db: aiosqlite.Connection = None
 
+async def verify_token(token):
+    decoded = jwt.decode(token, SECRET_KEY, ALGORITHM)
+    assert isinstance(decoded, dict)
+    assert "uuid" in decoded
+    if datetime.now().timestamp() > decoded['exp_ts']:
+        raise TimeoutError("Token has expired.")
+    return decoded['uuid']
 
 @app.get("/api/v0/login")
 async def login(username: str, password: str = None):
@@ -69,20 +75,40 @@ async def register(username: str, password: str):
 
 @app.get("/api/v0/getLobbyList")
 async def lobbies():
-    return await game.get_lobbies()
+    return await game.get_lobby_list()
 
 
 @app.get("/api/v0/getLobby")
-async def get_lobby(lobby_name: str):
-    pass
+async def get_lobby(token: str, lobby_name: str):
+    try:
+        verify_token(token)
+    except ValueError as e:
+        return {"success": 0, "error": str(e)}
+    except TimeoutError as e:
+        return {"success": 0, "error": str(e)}
+    except AssertionError:
+        return {"success": 0, "error": "Invalid token."}
+    lobby = game.lobbies[lobby_name]
+    return {
+        "success": 1,
+        "lobby": {
+            "users": await utils.serialize(lobby.players.values()),
+            "admin_uuid": lobby.admin,
+            "game_state": lobby.game.state if lobby.game else 0
+        }
+    }
 
 @app.get("/api/v0/joinLobby")
 async def join(token, lobby_name, role):
-    game.join_lobby(lobby_name, )
-    pass
-
-
-
+    try:
+        uuid = verify_token(token)
+    except ValueError as e:
+        return {"success": 0, "error": str(e)}
+    except TimeoutError as e:
+        return {"success": 0, "error": str(e)}
+    except AssertionError:
+        return {"success": 0, "error": "Invalid token."}
+    game.join_lobby(lobby_name, uuid)
 
 @app.get("/")
 async def root():
@@ -146,12 +172,9 @@ async def websocket_endpoint(websocket: WebSocket):
     try:
         assert isinstance(resp_json, dict)
         assert "token" in resp_json.keys()
-        decoded = jwt.decode(resp_json["token"], SECRET_KEY, ALGORITHM)
-        assert isinstance(decoded, dict)
-        assert "uuid" in decoded
+        uuid = verify_token(resp_json['token'])
     except:
         await websocket.close(1008)
-    uuid = decoded["uuid"]
     if uuid not in game.users:
         await websocket.close(1002)
     player = game.lobbies[game.users[uuid].lobby_name].game.players[uuid]

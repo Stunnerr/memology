@@ -27,6 +27,3 @@ async def serialize(obj):
     if isinstance(obj, dict):
         return {x: y.__dict__ for x, y in obj.items()}
     return obj.__dict__
-
-async def verify_token(token):
-    pass
