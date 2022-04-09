@@ -18,7 +18,7 @@ class GameState:
 
 
 class User:
-    user_id: str = ""
+    uuid: str = ""
     nickname: str = ""
     sex: str = ""
     lobby_name: str = None
@@ -27,7 +27,7 @@ class User:
         self.sex = sex
 
 class Player:
-    user_id: str = ""
+    uuid: str = ""
     hand: typing.List[Card] = []
     table: typing.List[Card] = []
     prizes: typing.List[Card] = []
@@ -35,8 +35,8 @@ class Player:
     chosen_card: Card = None
     answer_sent: bool = False
 
-    def __init__(self, user_id, hand = []) -> None:
-        self.user_id = user_id
+    def __init__(self, uuid, hand = []) -> None:
+        self.uuid = uuid
         self.hand = hand
 
     def ask_hand(self, event_id):
@@ -117,7 +117,7 @@ class Game:
         for player in self.players:
             for _ in range(card_count):
                 player.hand.append(self.text_cards.pop())
-                player.hand[-1].owner_id = player.user_id
+                player.hand[-1].owner_id = player.uuid
         self.timer_start = datetime.now().timestamp()
         self.timer_time = 4
         self.event_number += 1
@@ -157,7 +157,7 @@ class Game:
             self.event_number += 1
             # print("Funniest meme:", self.current_meme, "+", self.won_card)
             for player in self.players:
-                if player.user_id == self.won_card.owner_id:
+                if player.uuid == self.won_card.owner_id:
                     player.prizes.append(self.current_meme)
                 if len(player.hand) < 3:
                     cnt = max(len(player.hand) - 3, -len(self.text_cards))
@@ -198,7 +198,7 @@ class Memology:
     def __init__(self) -> None:
         pass
 
-    async def get_lobbies(self):
+    async def get_lobby_list(self):
         return self.lobbies.keys()
 
     def create_lobby(self, lobby_name: str, creator: str):
