@@ -7,6 +7,7 @@ import random
 import typing
 import time
 
+
 class GameState:
     NOT_STARTED = 0
     STARTED = 1
@@ -22,9 +23,11 @@ class User:
     nickname: str = ""
     sex: str = ""
     lobby_name: str = None
+
     def __init__(self, nickname, sex) -> None:
         self.nickname = nickname
         self.sex = sex
+
 
 class Player:
     uuid: str = ""
@@ -35,7 +38,7 @@ class Player:
     chosen_card: Card = None
     answer_sent: bool = False
 
-    def __init__(self, uuid, hand = []) -> None:
+    def __init__(self, uuid, hand=[]) -> None:
         self.uuid = uuid
         self.hand = hand
 
@@ -86,11 +89,12 @@ class GamePack:
         random.shuffle(self.text_cards)
         random.shuffle(self.img_cards)
 
+
 class Game:
     pack: GamePack = None
     text_cards = []
     img_cards = []
-    players: typing.Dict[str, Player] = []
+    players: typing.Dict[str, Player] = {}
     judge: str = None
     state: int = GameState.NOT_STARTED
     table: typing.List[Card] = []
@@ -100,9 +104,8 @@ class Game:
     timer_start = 0
     timer_time = 0
 
-    def __init__(self, pack, judge, players):
+    def __init__(self, pack=None, players={}):
         self.pack = pack
-        self.judge = judge
         self.players = players
 
     async def play(self):
@@ -122,7 +125,10 @@ class Game:
         self.timer_time = 4
         self.event_number += 1
         await utils.wait_until(self.timer_start + 4)
-        while len(self.img_cards) > 0 or len([card for x in self.players for card in x.hand]) > 0:
+        while (
+            len(self.img_cards) > 0
+            or len([card for x in self.players for card in x.hand]) > 0
+        ):
             self.won_card = None
             self.state = GameState.PLAYERS_CHOOSING
             self.current_meme = self.img_cards.pop()
@@ -130,7 +136,10 @@ class Game:
             self.timer_start = datetime.now().timestamp()
             self.timer_time = 45
             self.event_number += 1
-            while len(self.table) < len(self.players) or self.timer_start + self.timer_time - datetime.now().timestamp() > 0.6:
+            while (
+                len(self.table) < len(self.players)
+                or self.timer_start + self.timer_time - datetime.now().timestamp() > 0.6
+            ):
                 for player in self.players:
                     ans = player.ask_hand(event_id=self.timer_start)
                     if ans == 1:
@@ -147,7 +156,9 @@ class Game:
             self.timer_time = 30
             self.event_number += 1
             while datetime.now().timestamp() + self.timer_time - self.timer_start > 0.3:
-                ans = self.players[self.judge].ask_table(self.table, event_id=self.timer_start)
+                ans = self.players[self.judge].ask_table(
+                    self.table, event_id=self.timer_start
+                )
                 if ans == 1:
                     self.won_card = self.players[self.judge].chosen_card
                     break
@@ -170,15 +181,21 @@ class Game:
 class Lobby:
     game: Game = None
     admin: str
-    players: typing.Dict[str, User] = {}
+    players: typing.List[str] = []
 
     def __init__(self, name: str, uuid: str) -> None:
         self.name = name
-        self.players.append(uuid)
         self.admin = uuid
-
-    def add_user(self, uuid: str):
         self.players.append(uuid)
+        self.game = Game(players={uuid: Player(uuid)})
+
+    def add_user(self, uuid: str, role: str):
+        self.players.append(uuid)
+        self.game.players["uuid"] = Player(uuid)
+        if role == "judge":
+            if self.game.judge:
+                raise ValueError("Judge already exists.")
+            self.game.judge = uuid
 
     def change_admin(self, uuid: str):
         self.admin = uuid
@@ -188,6 +205,9 @@ class Lobby:
 
     def remove_user(self, uuid: str):
         self.players.pop(uuid)
+        if self.game.judge == uuid:
+            self.game.judge = None
+        self.game.players.pop(uuid)
         return True
 
 
@@ -211,8 +231,6 @@ class Memology:
             raise ValueError(f"Lobby with name {lobby_name} already exists.")
         self.lobbies[lobby_name] = Lobby(name=lobby_name, uuid=creator)
         self.join_lobby(lobby_name, creator)
-        
-        
 
     def rename_lobby(self, old_name: str, new_name: str):
         if old_name in self.lobbies.keys():
@@ -223,7 +241,7 @@ class Memology:
         self.lobbies.pop(old_name)
 
     def join_lobby(self, lobby_name: str, uuid: str):
-        if self.users[uuid].lobby_name is not None:
+        if self.users[uuid].lobby_name != lobby_name:
             raise ValueError("You are in other lobby.")
         if lobby_name not in self.lobbies:
             raise ValueError(f"Lobby with name {lobby_name} does not exist.")
