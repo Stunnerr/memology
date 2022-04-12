@@ -1,4 +1,5 @@
 import asyncio
+import typing
 from starlette.websockets import WebSocket, WebSocketState
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import JSONResponse
@@ -23,14 +24,17 @@ users_db: aiosqlite.Connection = None
 
 
 async def verify_token(token):
+    if token is None:
+        raise ValueError("No token provided.")
     decoded = jwt.decode(token, SECRET_KEY, ALGORITHM)
     assert isinstance(decoded, dict)
     assert "uuid" in decoded
     if datetime.now().timestamp() > decoded["exp_ts"]:
         raise TimeoutError("Token has expired.")
     uuid = decoded["uuid"]
+    auth = decoded["auth"]
     assert uuid in game.users
-    return uuid
+    return uuid, auth
 
 
 @app.get("/api/v0/login")
@@ -46,7 +50,9 @@ async def login(username: str, password: str = None):
     uuid = uuid4().hex if anon else row[0]
     ts = datetime.now().timestamp()
     token = jwt.encode(
-        {"uuid": uuid, "exp_ts": ts + 1209600}, SECRET_KEY, algorithm=ALGORITHM
+        {"uuid": uuid, "exp_ts": ts + 1209600, "auth": int(not anon)},
+        SECRET_KEY,
+        algorithm=ALGORITHM,
     )
     resp = JSONResponse({"success": 1, "token": token})
     resp.set_cookie(key="memetoken", value=token)
@@ -77,9 +83,11 @@ async def register(username: str, password: str):
 
 
 @app.get("/api/v0/getLobbyList")
-async def lobbies(token: str):
+async def lobbies(token: typing.Optional[str] = Cookie(None)):
     try:
         verify_token(token)
+    except ValueError as e:
+        return {"success": 0, "error": str(e)}
     except TimeoutError as e:
         return {"success": 0, "error": str(e)}
     except AssertionError:
@@ -88,7 +96,7 @@ async def lobbies(token: str):
 
 
 @app.get("/api/v0/getLobby")
-async def get_lobby(token: str, lobby_name: str):
+async def get_lobby(lobby_name: str, token: typing.Optional[str] = Cookie(None)):
     try:
         verify_token(token)
         lobby = game.get_lobby(lobby_name)
@@ -109,7 +117,7 @@ async def get_lobby(token: str, lobby_name: str):
 
 
 @app.get("/api/v0/joinLobby")
-async def join(token, lobby_name, role):
+async def join(lobby_name, role, token: typing.Optional[str] = Cookie(None)):
     try:
         uuid = verify_token(token)
     except ValueError as e:
@@ -118,7 +126,22 @@ async def join(token, lobby_name, role):
         return {"success": 0, "error": str(e)}
     except AssertionError:
         return {"success": 0, "error": "Invalid token."}
-    game.join_lobby(lobby_name, uuid)
+    game.join_lobby(lobby_name, uuid)  
+
+@app.get("/api/v0/createLobby")
+async def create_lobby(lobby_name, token: typing.Optional[str] = Cookie(None)):
+    try:
+        uuid, auth = verify_token(token)
+        if not auth:
+            return {"success": 0, "error": "Invalid token."}
+        game.create_lobby(lobby_name, uuid)
+    except ValueError as e:
+        return {"success": 0, "error": str(e)}
+    except TimeoutError as e:
+        return {"success": 0, "error": str(e)}
+    except AssertionError:
+        return {"success": 0, "error": "Invalid token."}
+    return {"success": 1, "lobby_name": lobby_name}
 
 
 @app.get("/")
