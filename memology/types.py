@@ -203,6 +203,10 @@ class Lobby:
     def rename_lobby(self, new_name: str):
         self.name = new_name
 
+    async def start_game(self):
+        if self.game.judge and self.game.players > 1:
+            await self.game.play()
+
     def remove_user(self, uuid: str):
         self.players.pop(uuid)
         if self.game.judge == uuid:
@@ -240,10 +244,10 @@ class Memology:
         self.lobbies[new_name] = self.lobbies[old_name]
         self.lobbies.pop(old_name)
 
-    def join_lobby(self, lobby_name: str, uuid: str):
+    def join_lobby(self, lobby_name: str, uuid: str, role: str):
         if self.users[uuid].lobby_name != lobby_name:
             raise ValueError("You are in other lobby.")
         if lobby_name not in self.lobbies:
             raise ValueError(f"Lobby with name {lobby_name} does not exist.")
         self.users[uuid].lobby_name = lobby_name
-        self.lobbies[lobby_name].add_user(uuid)
+        self.lobbies[lobby_name].add_user(uuid, role)
