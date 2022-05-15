@@ -1,6 +1,8 @@
 import asyncio
 from datetime import datetime
 from threading import Event
+
+from pathlib import Path
 from .game_types import *
 from . import utils
 import random
@@ -79,19 +81,27 @@ class Player:
 
 
 class GamePack:
+    pack_id: str
     text_cards: typing.List[TextCard] = []
     img_cards: typing.List[ImageCard] = []
 
-    def __init__(self) -> None:
-        pass
+    def __init__(self, id: str = "1") -> None:
+        self.pack_id = id
+        p = Path(f"packs/{id}/")
+        txt = p / 'texts.txt'
+        p1 = p / 'cards'
+        for file in p1.iterdir():
+            self.img_cards.append(ImageCard(str(file)))
+        for s in txt.read_text().splitlines():
+            self.text_cards.append(TextCard(s))
+
 
     def shuffle(self):
         random.shuffle(self.text_cards)
         random.shuffle(self.img_cards)
 
-
 class Game:
-    pack: GamePack = None
+    pack: GamePack = GamePack()
     text_cards = []
     img_cards = []
     players: typing.Dict[str, Player] = {}
@@ -234,7 +244,7 @@ class Memology:
         if lobby_name in self.lobbies.keys():
             raise ValueError(f"Lobby with name {lobby_name} already exists.")
         self.lobbies[lobby_name] = Lobby(name=lobby_name, uuid=creator)
-        self.join_lobby(lobby_name, creator)
+        self.join_lobby(lobby_name, creator, "player")
 
     def rename_lobby(self, old_name: str, new_name: str):
         if old_name in self.lobbies.keys():
@@ -245,7 +255,7 @@ class Memology:
         self.lobbies.pop(old_name)
 
     def join_lobby(self, lobby_name: str, uuid: str, role: str):
-        if self.users[uuid].lobby_name != lobby_name:
+        if self.users[uuid].lobby_name not in ['', lobby_name]:
             raise ValueError("You are in other lobby.")
         if lobby_name not in self.lobbies:
             raise ValueError(f"Lobby with name {lobby_name} does not exist.")
