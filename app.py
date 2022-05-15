@@ -1,11 +1,12 @@
 import asyncio
 import typing
 from starlette.websockets import WebSocket, WebSocketState
+from starlette.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import JSONResponse
 from memology import utils
-from memology.types import GameState, Memology, Player
-from fastapi import Cookie, FastAPI
+from memology.types import GameState, Memology, Player, User
+from fastapi import Cookie, FastAPI, Request
 from memology.exceptions import *
 from passlib.hash import bcrypt
 from datetime import datetime
@@ -18,22 +19,26 @@ SECRET_KEY = "ed4bb5fcd1994dc76813322ad62e4eb307ef4dac5635fa59d76cbe0b1c955e2a"
 ALGORITHM = "HS256"
 
 app = FastAPI(debug=True)
-templates = Jinja2Templates(directory="templates")
+templates = Jinja2Templates(directory="memology/templates")
 game = Memology()
 users_db: aiosqlite.Connection = None
+packs_db: aiosqlite.Connection = None
 
 
 async def verify_token(token):
     if token is None:
         raise ValueError("No token provided.")
     decoded = jwt.decode(token, SECRET_KEY, ALGORITHM)
-    assert isinstance(decoded, dict)
-    assert "uuid" in decoded
+    if not isinstance(decoded, dict):
+        raise ValueError("Invalid token.1")
+    if "uuid" not in decoded:
+        raise ValueError("Invalid token.2")
     if datetime.now().timestamp() > decoded["exp_ts"]:
         raise TimeoutError("Token has expired.")
     uuid = decoded["uuid"]
     auth = decoded["auth"]
-    assert uuid in game.users
+    if uuid not in game.users.keys():
+        raise ValueError("Invalid token.3")
     return uuid, auth
 
 
@@ -54,8 +59,9 @@ async def login(username: str, password: str = None):
         SECRET_KEY,
         algorithm=ALGORITHM,
     )
+    game.users[uuid] = User(username, True)
     resp = JSONResponse({"success": 1, "token": token})
-    resp.set_cookie(key="memetoken", value=token)
+    resp.set_cookie(key="token", value=token)
     return resp
 
 
@@ -63,8 +69,9 @@ async def login(username: str, password: str = None):
 async def register(username: str, password: str):
     username = username.lower()
     cursor = await users_db.execute("SELECT * FROM users WHERE username=?", (username,))
-    print(cursor.arraysize)
-    if cursor.arraysize > 0:
+    accounts = await cursor.fetchall()
+    print(accounts)
+    if len(accounts) > 0:
         return {"success": 0, "error": "User with that name already exists."}
     uuid = uuid4().hex
     cursor = await cursor.execute(
@@ -75,37 +82,52 @@ async def register(username: str, password: str):
     await users_db.commit()
     ts = datetime.now().timestamp()
     token = jwt.encode(
-        {"uuid": uuid, "exp_ts": ts + 1209600}, SECRET_KEY, algorithm=ALGORITHM
+        {"uuid": uuid, "exp_ts": ts + 1209600, "auth": 1}, SECRET_KEY, algorithm=ALGORITHM
     )
     resp = JSONResponse({"success": 1, "token": token})
-    resp.set_cookie(key="memetoken", value=token)
+    resp.set_cookie(key="token", value=token)
     return resp
 
 
 @app.get("/api/v0/getLobbyList")
 async def lobbies(token: typing.Optional[str] = Cookie(None)):
     try:
-        verify_token(token)
+        await verify_token(token)
     except ValueError as e:
         return {"success": 0, "error": str(e)}
     except TimeoutError as e:
         return {"success": 0, "error": str(e)}
-    except AssertionError:
-        return {"success": 0, "error": "Invalid token."}
-    return {"success": 1, "lobbies": game.get_lobby_list()}
+    return {"success": 1, "lobbies": list(game.get_lobby_list())}
+
+@app.get("/api/v0/setLobbyPack")
+async def set_lobby_pack(pack_id: str, token: typing.Optional[str] = Cookie(None)):
+    try:
+        uuid, _ = await verify_token(token)
+        lobby = game.get_lobby(game.users[uuid].lobby_name)
+        if lobby.admin != uuid:
+            raise ValueError("Access denied.")
+        cursor = await users_db.execute(
+            "SELECT * FROM packs WHERE uid=(?)", (pack_id.lower(),)
+        )
+        lobby.game.pack
+        row = await cursor.fetchone()
+        if row is None:
+            raise ValueError("Pack with that id does not exist.")
+    except ValueError as e:
+        return {"success": 0, "error": str(e)}
+    except TimeoutError as e:
+        return {"success": 0, "error": str(e)}
 
 
 @app.get("/api/v0/getLobby")
 async def get_lobby(lobby_name: str, token: typing.Optional[str] = Cookie(None)):
     try:
-        verify_token(token)
+        await verify_token(token)
         lobby = game.get_lobby(lobby_name)
     except ValueError as e:
         return {"success": 0, "error": str(e)}
     except TimeoutError as e:
         return {"success": 0, "error": str(e)}
-    except AssertionError:
-        return {"success": 0, "error": "Invalid token."}
     return {
         "success": 1,
         "lobby": {
@@ -119,34 +141,30 @@ async def get_lobby(lobby_name: str, token: typing.Optional[str] = Cookie(None))
 @app.get("/api/v0/joinLobby")
 async def join(lobby_name, role, token: typing.Optional[str] = Cookie(None)):
     try:
-        uuid = verify_token(token)
+        uuid, _ = await verify_token(token)
     except ValueError as e:
         return {"success": 0, "error": str(e)}
     except TimeoutError as e:
         return {"success": 0, "error": str(e)}
-    except AssertionError:
-        return {"success": 0, "error": "Invalid token."}
     game.join_lobby(lobby_name, uuid)  
 
 @app.get("/api/v0/createLobby")
-async def create_lobby(lobby_name, token: typing.Optional[str] = Cookie(None)):
+async def create_lobby(name, token: typing.Optional[str] = Cookie(None)):
     try:
-        uuid, auth = verify_token(token)
+        uuid, auth = await verify_token(token)
         if not auth:
-            return {"success": 0, "error": "Invalid token."}
-        game.create_lobby(lobby_name, uuid)
+            return {"success": 0, "error": "Only registered users can create lobbies."}
+        game.create_lobby(name, uuid)
     except ValueError as e:
         return {"success": 0, "error": str(e)}
     except TimeoutError as e:
         return {"success": 0, "error": str(e)}
-    except AssertionError:
-        return {"success": 0, "error": "Invalid token."}
-    return {"success": 1, "lobby_name": lobby_name}
+    return {"success": 1, "lobby_name": name}
 
 
 @app.get("/")
 async def root():
-    pass
+    return templates.get_template("index.html")
 
 
 async def ws_syncer(websocket: WebSocket, uuid: str):
@@ -217,17 +235,23 @@ async def websocket_endpoint(websocket: WebSocket):
     )
     await asyncio.gather(ws_query(websocket, player), ws_syncer(websocket, uuid))
 
+@app.get("/debug")
+async def debug_route(request: Request, debug: typing.Optional[str] = Cookie(None)):
+    return templates.TemplateResponse("debug.html", {"request": request})
 
 @app.on_event("startup")
 async def startup():
-    global users_db
+    global users_db, packs_db
     users_db = await aiosqlite.connect("users.db")
-
+    packs_db = await aiosqlite.connect("packs.db")
 
 @app.on_event("shutdown")
 async def shutdown():
-    global users_db
+    global users_db, packs_db
     await users_db.close()
+    await packs_db.close()
+
+app.mount("/packs", StaticFiles(directory="packs"), "packs")
 
 
 if __name__ == "__main__":
