@@ -271,8 +271,8 @@ async def debug_route(request: Request, debug: typing.Optional[str] = Cookie(Non
 @app.on_event("startup")
 async def startup():
     global users_db, packs_db
-    users_db = await aiosqlite.connect("users.db")
-    packs_db = await aiosqlite.connect("packs.db")
+    users_db = await aiosqlite.connect("instance_data/users.db")
+    packs_db = await aiosqlite.connect("instance_data/packs.db")
 
 @app.on_event("shutdown")
 async def shutdown():
@@ -280,7 +280,7 @@ async def shutdown():
     await users_db.close()
     await packs_db.close()
 
-app.mount("/packs", StaticFiles(directory="packs"), "packs")
+app.mount("/packs", StaticFiles(directory="instance_data/packs"), "packs")
 
 
 if __name__ == "__main__":

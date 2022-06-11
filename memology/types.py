@@ -87,7 +87,7 @@ class GamePack:
 
     def __init__(self, id: str = "1") -> None:
         self.pack_id = id
-        p = Path(f"packs/{id}/")
+        p = Path(f"instance_data/packs/{id}/")
         txt = p / 'texts.txt'
         p1 = p / 'cards'
         for file in p1.iterdir():
