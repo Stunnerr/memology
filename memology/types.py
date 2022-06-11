@@ -213,9 +213,9 @@ class Lobby:
     def rename_lobby(self, new_name: str):
         self.name = new_name
 
-    async def start_game(self):
+    def start_game(self):
         if self.game.judge and self.game.players > 1:
-            await self.game.play()
+            asyncio.get_event_loop().create_task(self.game.play())
 
     def remove_user(self, uuid: str):
         self.players.pop(uuid)

@@ -3,7 +3,7 @@ import typing
 from starlette.websockets import WebSocket, WebSocketState
 from starlette.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from memology import utils
 from memology.types import GameState, Memology, Player, User
 from fastapi import Cookie, FastAPI, Request
@@ -118,6 +118,20 @@ async def set_lobby_pack(pack_id: str, token: typing.Optional[str] = Cookie(None
     except TimeoutError as e:
         return {"success": 0, "error": str(e)}
 
+@app.get("/api/v0/start")
+async def start_game(token: typing.Optional[str] = Cookie(None)):
+    try:
+        uuid, _ = await verify_token(token)
+        lobby = game.get_lobby(game.users[uuid].lobby_name)
+        if lobby.admin == uuid:
+            lobby.start_game()
+    except ValueError as e:
+        return {"success": 0, "error": str(e)}
+    except TimeoutError as e:
+        return {"success": 0, "error": str(e)}
+    return {
+        "success": 1,
+    }
 
 @app.get("/api/v0/getLobby")
 async def get_lobby(lobby_name: str, token: typing.Optional[str] = Cookie(None)):
@@ -161,11 +175,26 @@ async def create_lobby(name, token: typing.Optional[str] = Cookie(None)):
         return {"success": 0, "error": str(e)}
     return {"success": 1, "lobby_name": name}
 
+class Pages:
+    @app.get("/")
+    async def root(request: Request, token: typing.Optional[str] = Cookie(None)):
+        try:
+            uuid, auth = await verify_token(token)
+            if auth: 
+                return templates.TemplateResponse("main.jinja", {"request": request, "username": game.users[uuid]})
+            else:
+                return templates.TemplateResponse("main.jinja", {"request": request, "username": game.users[uuid]})
+        except:
+            return templates.TemplateResponse("login.jinja", {"request": request})
 
-@app.get("/")
-async def root():
-    return templates.get_template("index.html")
 
+    @app.get("/game/{name}")
+    async def game(request: Request, name: str, token: typing.Optional[str] = Cookie(None)):
+        try:
+            uuid, auth = await verify_token(token)
+            return templates.TemplateResponse("game.jinja", {"request": request, "username": game.users[uuid], "name": name})
+        except:
+            return RedirectResponse("/")
 
 async def ws_syncer(websocket: WebSocket, uuid: str):
     lobby_game = game.lobbies[game.users[uuid].lobby_name].game
@@ -217,7 +246,7 @@ async def ws_query(websocket: WebSocket, player: Player):
         await asyncio.sleep(0.5)
 
 
-@app.websocket("/ws")
+@app.websocket("/api/v0/ws")
 async def websocket_endpoint(websocket: WebSocket):
     await websocket.accept()
     resp_json = await websocket.receive_json()
