@@ -191,7 +191,7 @@ class Game:
 class Lobby:
     game: Game = None
     admin: str
-    players: typing.List[str] = []
+    players: typing.Dict[str, Player] = []
 
     def __init__(self, name: str, uuid: str) -> None:
         self.name = name

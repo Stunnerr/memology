@@ -6,7 +6,7 @@ from fastapi.templating import Jinja2Templates
 from fastapi.responses import JSONResponse, RedirectResponse
 from memology import utils
 from memology.types import GameState, Memology, Player, User
-from fastapi import Cookie, FastAPI, Request
+from fastapi import Cookie, FastAPI, Form, Request
 from memology.exceptions import *
 from passlib.hash import bcrypt
 from datetime import datetime
@@ -15,7 +15,7 @@ from jose import jwt
 import aiosqlite
 import uvicorn
 
-SECRET_KEY = "ed4bb5fcd1994dc76813322ad62e4eb307ef4dac5635fa59d76cbe0b1c955e2a"
+SECRET_KEY = bcrypt.hash(str(uuid4()))
 ALGORITHM = "HS256"
 
 app = FastAPI(debug=True)
@@ -30,27 +30,35 @@ async def verify_token(token):
         raise ValueError("No token provided.")
     decoded = jwt.decode(token, SECRET_KEY, ALGORITHM)
     if not isinstance(decoded, dict):
-        raise ValueError("Invalid token.1")
+        raise ValueError("Invalid token.")
     if "uuid" not in decoded:
-        raise ValueError("Invalid token.2")
+        raise ValueError("Invalid token.")
     if datetime.now().timestamp() > decoded["exp_ts"]:
         raise TimeoutError("Token has expired.")
     uuid = decoded["uuid"]
     auth = decoded["auth"]
     if uuid not in game.users.keys():
-        raise ValueError("Invalid token.3")
+        raise ValueError("Invalid token.")
     return uuid, auth
 
 
+
 @app.get("/api/v0/login")
+async def login_get(username: str, password: str = None):
+    return await login(username, password)
+
+@app.post("/api/v0/login")
+async def login_post(username: str = Form(None), password: str = Form(None)):
+    return await login(username, password)
+
 async def login(username: str, password: str = None):
-    anon = password is None
+    anon = not password
     if not anon:
         cursor = await users_db.execute(
             "SELECT * FROM users WHERE username=(?)", (username.lower(),)
         )
         row = await cursor.fetchone()
-        if not bcrypt.verify(password, row[2]):
+        if row is None or not bcrypt.verify(password, row[2]):
             return {"success": 0, "error": "Invalid username or password."}
     uuid = uuid4().hex if anon else row[0]
     ts = datetime.now().timestamp()
@@ -99,17 +107,17 @@ async def lobbies(token: typing.Optional[str] = Cookie(None)):
         return {"success": 0, "error": str(e)}
     return {"success": 1, "lobbies": list(game.get_lobby_list())}
 
-@app.get("/api/v0/setLobbyPack")
-async def set_lobby_pack(pack_id: str, token: typing.Optional[str] = Cookie(None)):
+@app.post("/api/v0/setLobbyPack")
+async def set_lobby_pack(pack_id: str = Form(), token: typing.Optional[str] = Cookie(None)):
     try:
         uuid, _ = await verify_token(token)
         lobby = game.get_lobby(game.users[uuid].lobby_name)
         if lobby.admin != uuid:
             raise ValueError("Access denied.")
+        
         cursor = await users_db.execute(
             "SELECT * FROM packs WHERE uid=(?)", (pack_id.lower(),)
         )
-        lobby.game.pack
         row = await cursor.fetchone()
         if row is None:
             raise ValueError("Pack with that id does not exist.")
@@ -118,7 +126,7 @@ async def set_lobby_pack(pack_id: str, token: typing.Optional[str] = Cookie(None
     except TimeoutError as e:
         return {"success": 0, "error": str(e)}
 
-@app.get("/api/v0/start")
+@app.post("/api/v0/start")
 async def start_game(token: typing.Optional[str] = Cookie(None)):
     try:
         uuid, _ = await verify_token(token)
@@ -146,24 +154,36 @@ async def get_lobby(lobby_name: str, token: typing.Optional[str] = Cookie(None))
         "success": 1,
         "lobby": {
             "users": await utils.serialize(lobby.players.values()),
-            "admin_uuid": lobby.admin,
+            "judge_uuid": lobby.players[lobby.game.judge],
+            "admin_uuid": lobby.players[lobby.admin],
             "game_state": lobby.game.state if lobby.game else 0,
         },
     }
 
-
-@app.get("/api/v0/joinLobby")
-async def join(lobby_name, role, token: typing.Optional[str] = Cookie(None)):
+@app.post("/api/v0/leaveLobby")
+async def join(token: typing.Optional[str] = Cookie(None)):
     try:
         uuid, _ = await verify_token(token)
+        
     except ValueError as e:
         return {"success": 0, "error": str(e)}
     except TimeoutError as e:
         return {"success": 0, "error": str(e)}
-    game.join_lobby(lobby_name, uuid)  
 
-@app.get("/api/v0/createLobby")
-async def create_lobby(name, token: typing.Optional[str] = Cookie(None)):
+
+@app.post("/api/v0/joinLobby")
+async def join(lobby_name: str = Form(), role : str = Form(), token: typing.Optional[str] = Cookie(None)):
+    try:
+        uuid, _ = await verify_token(token)
+        game.join_lobby(lobby_name, uuid, role)
+    except ValueError as e:
+        return {"success": 0, "error": str(e)}
+    except TimeoutError as e:
+        return {"success": 0, "error": str(e)}
+    return {"success": 1}
+
+@app.post("/api/v0/createLobby")
+async def create_lobby(name: str = Form(), token: typing.Optional[str] = Cookie(None)):
     try:
         uuid, auth = await verify_token(token)
         if not auth:
@@ -180,7 +200,7 @@ class Pages:
     async def root(request: Request, token: typing.Optional[str] = Cookie(None)):
         try:
             uuid, auth = await verify_token(token)
-            if auth: 
+            if auth:
                 return templates.TemplateResponse("main.jinja", {"request": request, "username": game.users[uuid]})
             else:
                 return templates.TemplateResponse("main.jinja", {"request": request, "username": game.users[uuid]})
