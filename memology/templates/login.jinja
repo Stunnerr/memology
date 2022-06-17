@@ -1,0 +1,65 @@
+{% extends "base.jinja" %}
+{% block title -%}
+{% endblock %}
+{% block body -%}
+<form id="l-form" action="/" method="get" onsubmit="loginEvent(event)">
+    <input type="text" name="login" id="l-username">
+    <input type="password" name="password" id="l-password">
+    <p id="anon-login"></p>
+    <button type="submit">Login</button>
+</form>
+<form id="r-form" action="/" method="get">
+    <input type="text" name="login" id="r-username">
+    <input type="password" name="password" id="r-password">
+    <button type="submit">Register</button>
+</form>
+<div id="auth-error" style="display: none;">
+    <p id="auth-error-text">
+    </p>
+</div>
+<script>
+    $(document).ready(function(){
+        function showError(text) {
+            document.getElementById("auth-error").removeAttribute("hidden");
+            document.getElementById("auth-error-text").innerText = text;
+            setTimeout(() => { document.getElementById("auth-error").setAttribute("hidden"); document.getElementById("auth-error-text").innerText = ""; }, 1500);
+        }
+
+        function login(login, password) {
+            $.ajax({
+                url: "/api/v0/login",
+                
+            })
+            fetch("/api/v0/login?username=" + encodeURIComponent(login) + "&password=" + encodeURIComponent(password))
+                .then(r => r.json())
+                .then(r => {
+                    if (r.success) {
+                        document.location.reload()
+                    }
+                    else {
+                        showError(r.error);
+                    }
+                })
+        }
+        $("#l-password").change(function (e) {
+            if (e.target.value == ""){
+                $("#anon-login").show()
+            }
+            else
+                $("#anon-login").hide()
+        })
+        $("#l-form").submit(function (e) {
+            e.preventDefault();
+            var log = $("l-username").val();
+            var pass = $("l-password").val();
+            login(log, pass)
+        });
+        $("#r-form").submit(function (e) {
+            e.preventDefault();
+            var log = $("r-username").val();
+            var pass = $("r-password").val();
+            login(log, pass)
+        });
+    })
+</script>
+{% endblock %}

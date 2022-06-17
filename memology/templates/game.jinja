@@ -1,0 +1,17 @@
+{% extends "base.jinja" %}
+{% block title -%}
+Игра {{name}} 
+{% endblock %}
+
+{% block body %}
+    <script>
+        const $gameName = {{name}};
+        var $websocket = ""
+        function initWebsocket(event){
+            if event != null {
+                event.preventDefault()
+            }
+            websocket = new WebSocket('wss://'+ window.location.host + "/api/v0/ws")
+        }
+    </script>
+{% endblock body %}
