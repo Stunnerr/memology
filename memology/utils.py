@@ -16,5 +16,5 @@ error = {
 def get_error(error_code):
     return {"error_code": error_code, "error_text": error[error_code]}
 
-def clear_field(field):
+def clear_field (field):
     return re.sub("[^a-zA-Z0-9_.а-яА-Я]", '', field)
