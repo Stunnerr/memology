@@ -3,11 +3,12 @@ from uuid import uuid4
 from fastapi.responses import JSONResponse
 from fastapi import Form, HTTPException
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from jose import jwt
 from passlib.hash import bcrypt
+from memology.types.user import User
+from ...utils import get_error
 
-from memology.utils import clear_field, get_error
 from ...dependencies.access import check_no_token
 from ...main import state
 
@@ -17,15 +18,15 @@ router = APIRouter(
 
 
 class LoginModel(BaseModel):
-    username: str
+    username: str = Field(regex=r"[\w\-]+")
     password: str | None
 
 
-async def create_token(uuid, username):
-    state.online[uuid] = username
+async def create_token(uuid, username, auth):
+    state.online[uuid] = User(username, auth)
     ts = datetime.now().timestamp()
     token = jwt.encode(
-        {"uuid": uuid, "exp_ts": ts + 1209600, "auth": 1},
+        {"uuid": uuid, "exp_ts": ts + 1209600, "auth": int(auth)},
         state.SECRET_KEY,
         algorithm=state.ALGORITHM,
     )
@@ -37,9 +38,9 @@ async def create_token(uuid, username):
 @router.post("/login")
 async def login(login_data: LoginModel):
     uuid = uuid4().hex
-    username, password = clear_field(login_data.username.lower()), login_data.password
+    username, password = login_data.username.lower(), login_data.password
     if password is None:
-        return await create_token(uuid, username)
+        return await create_token(uuid, username, False)
     cursor = await state.db.execute(
         "SELECT * FROM users WHERE username=?", (username,)
     )
@@ -47,12 +48,12 @@ async def login(login_data: LoginModel):
     if account is None or not bcrypt.verify(password, account[2]):
         raise HTTPException(401, get_error(2))
     uuid = account[0]
-    return await create_token(uuid, username)
+    return await create_token(uuid, username, True)
 
 
 @router.post("/register")
 async def register(login_data: LoginModel):
-    username, password = clear_field(login_data.username.lower()), login_data.password
+    username, password = login_data.username.lower(), login_data.password
     cursor = await state.db.execute(
         "SELECT * FROM users WHERE username=?", (username,)
     )
@@ -67,4 +68,4 @@ async def register(login_data: LoginModel):
     )
     await cursor.close()
     await state.db.commit()
-    return await create_token(uuid, username)
+    return await create_token(uuid, username, True)
