@@ -1,11 +1,11 @@
 import typing
 import aiosqlite
-from ..types.game import Game
-from ..types.user import User
+from .game import Game
+from .user import User
 
 UUID = str
 
-class State:
+class GlobalState:
     online: typing.Dict[UUID, User] = {}
     games: typing.Dict[str, Game] = {}
     db: aiosqlite.Connection
