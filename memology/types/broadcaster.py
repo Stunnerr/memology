@@ -23,7 +23,7 @@ class WebSocketBroadcaster:
         if self.sockets[uuid].client_state == WebSocketState.DISCONNECTED:
             raise ConnectionError("Websocket disconnected")
         await self.sockets[uuid].send_json({"event": {"type": 4, "id": event_id}})
-    
+
     async def send_personal(self, uuid, message):
         if self.sockets[uuid].client_state == WebSocketState.DISCONNECTED:
             raise ConnectionError("Websocket disconnected")

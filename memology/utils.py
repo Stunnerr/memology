@@ -12,5 +12,6 @@ error = {
     12: "You are in another lobby",
 }
 
+
 def get_error(error_code):
     return {"error_code": error_code, "error_text": error[error_code]}

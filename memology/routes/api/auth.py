@@ -41,9 +41,7 @@ async def login(login_data: LoginModel):
     username, password = login_data.username.lower(), login_data.password
     if password is None:
         return await create_token(uuid, username, False)
-    cursor = await state.db.execute(
-        "SELECT * FROM users WHERE username=?", (username,)
-    )
+    cursor = await state.db.execute("SELECT * FROM users WHERE username=?", (username,))
     account = await cursor.fetchone()
     if account is None or not bcrypt.verify(password, account[2]):
         raise HTTPException(401, get_error(2))
@@ -54,9 +52,7 @@ async def login(login_data: LoginModel):
 @router.post("/register")
 async def register(login_data: LoginModel):
     username, password = login_data.username.lower(), login_data.password
-    cursor = await state.db.execute(
-        "SELECT * FROM users WHERE username=?", (username,)
-    )
+    cursor = await state.db.execute("SELECT * FROM users WHERE username=?", (username,))
     accounts = await cursor.fetchall()
     print(accounts)
     if len(accounts) > 0:

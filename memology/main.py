@@ -1,5 +1,6 @@
 import aiosqlite
 from memology.types.state import GlobalState
+
 state = GlobalState()
 
 from fastapi import FastAPI, Request
@@ -17,12 +18,14 @@ app = FastAPI(debug=True)
 app.include_router(games.router, prefix="/api")
 app.include_router(auth.router, prefix="/api")
 
+
 @app.exception_handler(SHTTPException)
 async def exc_handler(request: Request, exc: SHTTPException):
     return JSONResponse(
         status_code=exc.status_code,
         content={"error": exc.detail},
     )
+
 
 @app.exception_handler(RequestValidationError)
 async def exc_handler(request: Request, exc: RequestValidationError):
@@ -31,14 +34,17 @@ async def exc_handler(request: Request, exc: RequestValidationError):
         content={"error": exc.errors()[0]},
     )
 
+
 def main():
     uvicorn.run(app, host="0.0.0.0", port=8000)
+
 
 @app.on_event("startup")
 async def startup():
     state.SECRET_KEY = bcrypt.hash(str(uuid4()))
     state.ALGORITHM = "HS256"
     state.db = await aiosqlite.connect("instance_data/memology.db")
+
 
 @app.on_event("shutdown")
 async def shutdown():

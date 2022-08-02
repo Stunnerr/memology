@@ -18,10 +18,9 @@ async def game_ws(websocket: WebSocket, auth_data=Depends(check_token)):
         await websocket.close(1003)
         return
     await websocket.accept()
-    await websocket.send_json({"event": {
-        "type": 0,
-        "game_data": state.games[lobby_name].game.data()
-    }})
+    await websocket.send_json(
+        {"event": {"type": 0, "game_data": state.games[lobby_name].game.data()}}
+    )
     state.games[lobby_name].broadcaster.add_socket(uuid, websocket)
     while True:
         try:

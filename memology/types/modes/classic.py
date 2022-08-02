@@ -113,14 +113,14 @@ class GameMode(BaseGameMode):
             await self.update_state(GameState.STATE_JUDGE_CHOOSING, time(), 30)
             self.event_id += 1
             await self.broadcaster.broadcast(
-                            {
-                                "event": {
-                                    "type": 6,
-                                    "id": self.event_id,
-                                    "cards": [x.id for x in self.table],
-                                }
-                            }
-                        )
+                {
+                    "event": {
+                        "type": 6,
+                        "id": self.event_id,
+                        "cards": [x.id for x in self.table],
+                    }
+                }
+            )
             while self.timer_time + self.timer_start > time():
                 ans = await self.ask_judge(self.event_id)
                 if ans is not None:
@@ -132,7 +132,7 @@ class GameMode(BaseGameMode):
                                 "id": self.event_id,
                                 "win_meme": self.current_meme,
                                 "win_card": ans.id,
-                                "win_user": ans.owner_id
+                                "win_user": ans.owner_id,
                             }
                         }
                     )
