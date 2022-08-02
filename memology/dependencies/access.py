@@ -1,19 +1,18 @@
-from fastapi import Cookie, HTTPException
+from fastapi import Cookie, HTTPException, Query
 
 from datetime import datetime
 from jose import jwt
 
 from memology.utils import get_error
-from .. import main
+from memology.main import state
 
-state = main.state
-print(id(state), id(main.state))
 
-async def check_token(token: str | None = Cookie(default=None)):
-    if token is None:
+async def check_token(token: str | None = Query(default=None), session: str | None = Cookie(default=None)):
+    session = token or session
+    if session is None:
         raise HTTPException(401, get_error(3))
     try:
-        decoded = jwt.decode(token, state.SECRET_KEY, state.ALGORITHM)
+        decoded = jwt.decode(session, state.SECRET_KEY, state.ALGORITHM)
     except:
         raise HTTPException(401, get_error(4))
     if not isinstance(decoded, dict):
@@ -28,9 +27,9 @@ async def check_token(token: str | None = Cookie(default=None)):
         raise HTTPException(401, get_error(4))
     return {"uuid": uuid, "auth": auth}
 
-async def check_no_token(token: str | None = Cookie(default=None)):
+async def check_no_token(token: str | None = Query(default=None), session: str | None = Cookie(default=None)):
     try:
-        check_token(token)
+        await check_token(token, session)
         raise HTTPException(401, get_error(7))
     except:
         pass
