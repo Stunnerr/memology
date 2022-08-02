@@ -1,4 +1,5 @@
 from datetime import datetime
+import logging
 from uuid import uuid4
 from fastapi.responses import JSONResponse
 from fastapi import Form, HTTPException
@@ -31,7 +32,7 @@ async def create_token(uuid, username, auth):
         algorithm=state.ALGORITHM,
     )
     resp = JSONResponse({"token": token})
-    resp.set_cookie(key="token", value=token)
+    resp.set_cookie(key="session", value=token)
     return resp
 
 
@@ -54,7 +55,7 @@ async def register(login_data: LoginModel):
     username, password = login_data.username.lower(), login_data.password
     cursor = await state.db.execute("SELECT * FROM users WHERE username=?", (username,))
     accounts = await cursor.fetchall()
-    print(accounts)
+    logging.debug(str(accounts))
     if len(accounts) > 0:
         raise HTTPException(409, get_error(8))
     uuid = uuid4().hex
