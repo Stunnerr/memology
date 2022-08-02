@@ -1,0 +1,12 @@
+from enum import Enum
+
+
+class GameState(Enum):
+    STATE_NOT_STARTED = 0
+    STATE_STARTED = 1
+    STATE_WAITING_FOR_PLAYERS = 2
+    STATE_PLAYERS_CHOOSING = 3
+    STATE_JUDGE_CHOOSING = 4
+    STATE_ROUND_END = 5
+    STATE_PAUSED = 6
+    STATE_FINISHED = 7
