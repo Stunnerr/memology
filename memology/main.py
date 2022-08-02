@@ -1,6 +1,6 @@
 import aiosqlite
-from memology.types.state import State
-state = State()
+from memology.types.state import GlobalState
+state = GlobalState()
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
