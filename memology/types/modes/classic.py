@@ -1,9 +1,11 @@
 import asyncio
 from datetime import datetime
+import logging
 from time import time
 from typing import List
+from memology.types.broadcaster import WebSocketBroadcaster
 from memology.types.modes._base import BaseGameMode
-from memology.types.pack import Card
+from memology.types.pack import Card, Pack
 from memology.types.states import GameState
 from memology.types.user import Player
 
@@ -12,7 +14,24 @@ class GameMode(BaseGameMode):
     mode_name = "classic"
     event_id = 0
     table: List[Card] = []
-    judge: Player
+    judge: Player = None
+
+    def __init__(
+        self, players: List[str], broadcaster: WebSocketBroadcaster, pack: Pack
+    ) -> None:
+        super().__init__(players, broadcaster, pack)
+        self.timer_start = 0
+        self.timer_time = 0
+        self.current_meme = None
+
+    def add_player(self, uuid):
+        if not self.judge:
+            self.judge = Player(uuid)
+        else:
+            self.players.append(Player(uuid))
+
+    def can_play(self):
+        return bool(self.players) and bool(self.judge)
 
     async def ask_hand(self, player: Player, event_id: int):
         answer = await self.broadcaster.ask(player.uuid, event_id)
@@ -25,14 +44,15 @@ class GameMode(BaseGameMode):
         return c.get(answer)
 
     def get_data(self, uuid: str):
-        player = [x for x in self.players if x.uuid == uuid][0]
+        player = ([x for x in self.players if x.uuid == uuid] or [self.judge])[0]
         d = dict(
-            state=self.state,
+            state=self.state.value,
             timer={"start": self.timer_start, "time": self.timer_time},
             table=self.table,
             meme=self.current_meme,
-            hand=player.hand,
+            hand=[x for x in player.hand],
         )
+        return d
 
     async def update_state(self, state, t_start=0, t_time=0):
         self.event_id += 1
@@ -44,7 +64,7 @@ class GameMode(BaseGameMode):
                 "event": {
                     "type": 1,
                     "id": self.event_id,
-                    "state": state,
+                    "state": state.value,
                     "timer": {"start": t_start, "time": t_time},
                 }
             }
@@ -70,15 +90,15 @@ class GameMode(BaseGameMode):
         await asyncio.sleep(4)
         # Play while there are cards left
         while (
-            len(self.img_cards) > 0
+            len(self.game_pack.cards1) > 0
             and len([card for x in self.players for card in x.hand]) > 0
         ):
             # Change some vars
             self.won_card = None
             self.event_id += 1
-            self.current_meme = self.img_cards.pop()
+            self.current_meme = self.game_pack.cards1.pop()
             await self.broadcaster.broadcast(
-                {"event": {"type": 3, "id": self.event_id, "meme": self.current_meme}}
+                {"event": {"type": 3, "id": self.event_id, "meme": self.current_meme.id}}
             )
             # print("Current meme:", self.current_meme)
             # Fun part 1
@@ -139,17 +159,17 @@ class GameMode(BaseGameMode):
                     break
                 await asyncio.sleep(0.5)
             await self.update_state(GameState.STATE_ROUND_END, time(), 5)
-            # print("Funniest meme:", self.current_meme, "+", self.won_card)
+            logging.info("Funniest meme: %s + %s", self.current_meme, self.won_card)
             for player in self.players:
-                if player.uuid == self.won_card.owner_id:
-                    player.prizes.append(self.current_meme)
+                # if player.uuid == self.won_card.owner_id:
+                #     player.prizes.append(self.current_meme)
                 if len(player.hand) < 3:
-                    cnt = max(len(player.hand) - 3, -len(self.text_cards))
-                    player.hand.extend(self.text_cards[cnt:])
-                    del self.text_cards[cnt:]
+                    cnt = max(len(player.hand) - 3, -len(self.game_pack.cards2))
+                    player.hand.extend(self.game_pack.cards2[cnt:])
+                    del self.game_pack.cards2[cnt:]
                     await self.broadcaster.send_personal(
                         player.uuid,
                         {"event": {"type": 2, "add": [x.id for x in player.hand]}},
                     )
             self.table.clear()
-        print("Game ended.")
+        logging.info("Game %s ended.")
