@@ -15,12 +15,25 @@ class BaseGameMode(ABC):
     state: GameState
 
     def __init__(
-        self, players: List[str], broadcaster: WebSocketBroadcaster, pack: str
+        self, players: List[str], broadcaster: WebSocketBroadcaster, pack: Pack
     ) -> None:
         self.broadcaster = broadcaster
+        self.state = GameState.STATE_NOT_STARTED
         self.players = [Player(x) for x in players]
         self.game_pack = pack
 
+    @abstractmethod
+    def add_player(self, uuid):
+        pass
+
+    @abstractmethod
+    def can_play(self):
+        pass
+    
+    @abstractmethod
+    def get_data(self, uuid: str):
+        pass
+    
     def __str__(self):
         return self.mode_name
 
