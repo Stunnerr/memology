@@ -7,18 +7,19 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as SHTTPException
+from fastapi.staticfiles import StaticFiles
 import uvicorn
-import json
 from passlib.hash import bcrypt
 from uuid import uuid4
 from .routes.api import games
 from .routes.api import auth
+from .routes.pages import root
+from memology.routes.ws import websocket
 
 app = FastAPI(debug=True)
 app.include_router(games.router, prefix="/api")
 app.include_router(auth.router, prefix="/api")
-
-
+app.include_router(websocket.router)
 @app.exception_handler(SHTTPException)
 async def exc_handler(request: Request, exc: SHTTPException):
     return JSONResponse(
