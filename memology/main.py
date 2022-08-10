@@ -13,14 +13,12 @@ import uvicorn
 from passlib.hash import bcrypt
 from uuid import uuid4
 import utils
-from .routes.api import games
-from .routes.api import auth
-from .routes.pages import test
+from memology.routes.api import v0 as api_v0
+from memology.routes.pages import test
 from memology.routes.ws import websocket
 
 app = FastAPI(debug=True)
-app.include_router(games.router, prefix="/api")
-app.include_router(auth.router, prefix="/api")
+app.include_router(api_v0.router)
 app.include_router(test.router)
 app.include_router(websocket.router)
 

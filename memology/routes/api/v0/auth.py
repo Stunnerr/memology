@@ -9,8 +9,8 @@ from passlib.hash import bcrypt
 from memology.types.exceptions import APIException
 from memology.types.user import User
 
-from ...dependencies.access import check_no_token
-from ...main import state
+from memology.dependencies.access import check_no_token
+from memology.main import state
 
 router = APIRouter(
     prefix="/auth", tags=["auth"], dependencies=[Depends(check_no_token)]

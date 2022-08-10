@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends
 
-from ...dependencies.access import check_token
-from ...main import state
+from memology.dependencies.access import check_token
+from memology.main import state
 
 router = APIRouter(
     prefix="/users",
