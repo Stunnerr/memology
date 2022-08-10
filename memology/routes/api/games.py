@@ -1,10 +1,10 @@
 import typing
-from fastapi import HTTPException, Path
+from fastapi import Path
 from fastapi import APIRouter, Depends
+from memology.types.exceptions import APIException
 
 from memology.types.game import Game
 
-from ...utils import get_error
 from ...dependencies.access import check_token
 from ...main import state
 
@@ -23,7 +23,7 @@ def get_games():
 @router.get("/{name}")
 def get_game(name: str = Path(default=..., regex=r"[\w\-.]+")):
     if name not in state.games:
-        raise HTTPException(404, get_error(10))
+        raise APIException(10)
     return state.games[name]
 
 
@@ -33,9 +33,9 @@ async def create_game(
     auth_data: typing.Dict[str, str] = Depends(check_token),
 ):
     if auth_data["auth"] == 0:
-        raise HTTPException(403, get_error(6))
+        raise APIException(6)
     if name in state.games:
-        raise HTTPException(409, get_error(11))
+        raise APIException(11)
     state.games[name] = Game()
     return {"response": 1, "lobby_name": name}
 
@@ -47,11 +47,11 @@ async def join_game(
 ):
     uuid = auth_data["uuid"]
     if state.online[uuid].lobby not in [None, name]:
-        raise HTTPException(403, get_error(12))
+        raise APIException(12)
     if state.online[uuid].lobby == name:
-        raise HTTPException(403, get_error(13))
+        raise APIException(13)
     if name not in state.games:
-        raise HTTPException(409, get_error(10))
+        raise APIException(10)
     await state.games[name].add_player(uuid)
     state.online[uuid].lobby = name
     return {"response": 1, "lobby_name": name}
@@ -63,6 +63,6 @@ async def start_game(
 ):
     uuid = auth_data["uuid"]
     if state.online[uuid].lobby != name:
-        raise HTTPException(403, get_error(12))
+        raise APIException(12)
     c = state.games[name].play()
     return {"response": int(c)}

@@ -2,13 +2,12 @@ from datetime import datetime
 import logging
 from uuid import uuid4
 from fastapi.responses import JSONResponse
-from fastapi import Form, HTTPException
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from jose import jwt
 from passlib.hash import bcrypt
+from memology.types.exceptions import APIException
 from memology.types.user import User
-from ...utils import get_error
 
 from ...dependencies.access import check_no_token
 from ...main import state
@@ -45,7 +44,7 @@ async def login(login_data: LoginModel):
     cursor = await state.db.execute("SELECT * FROM users WHERE username=?", (username,))
     account = await cursor.fetchone()
     if account is None or not bcrypt.verify(password, account[2]):
-        raise HTTPException(401, get_error(2))
+        raise APIException(2)
     uuid = account[0]
     return await create_token(uuid, username, True)
 
@@ -57,7 +56,7 @@ async def register(login_data: LoginModel):
     accounts = await cursor.fetchall()
     logging.debug(str(accounts))
     if len(accounts) > 0:
-        raise HTTPException(409, get_error(8))
+        raise APIException(8)
     uuid = uuid4().hex
     cursor = await cursor.execute(
         "INSERT INTO users VALUES(?, ?, ?, 'user', 0)",
