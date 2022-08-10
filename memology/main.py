@@ -1,4 +1,5 @@
 import aiosqlite
+from memology.types.exceptions import APIException
 from memology.types.state import GlobalState
 
 state = GlobalState()
@@ -11,20 +12,25 @@ from fastapi.staticfiles import StaticFiles
 import uvicorn
 from passlib.hash import bcrypt
 from uuid import uuid4
+import utils
 from .routes.api import games
 from .routes.api import auth
-from .routes.pages import root
+from .routes.pages import test
 from memology.routes.ws import websocket
 
 app = FastAPI(debug=True)
 app.include_router(games.router, prefix="/api")
 app.include_router(auth.router, prefix="/api")
+app.include_router(test.router)
 app.include_router(websocket.router)
-@app.exception_handler(SHTTPException)
-async def exc_handler(request: Request, exc: SHTTPException):
+
+
+@app.exception_handler(APIException)
+async def exc_handler(request: Request, exc: APIException):
+    err = utils.get_error(exc.error_id)
     return JSONResponse(
-        status_code=exc.status_code,
-        content={"error": exc.detail},
+        status_code=err[0],
+        content={"error": {"error_code": exc.error_id, "error_desc": err[1]}},
     )
 
 
