@@ -1,4 +1,4 @@
-class APIException(BaseException):
+class APIException(Exception):
     error_id: int
 
     def __init__(self, error_id: int):
