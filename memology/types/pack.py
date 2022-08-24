@@ -6,17 +6,16 @@ from typing import List
 @dataclass
 class Card:
     id: int
-    img_url: str | None
+    path: str | None
     text: str | None
 
 
 class Pack:
     cards1: List[Card]
     cards2: List[Card]
-    pack_uuid: str
 
-    def __init__(self, pack_name, cards1, cards2):
-        self.pack_name = pack_name
+    def __init__(self, name, cards1, cards2):
+        self.name = name
         self.cards1 = cards1
         self.cards2 = cards2
 
