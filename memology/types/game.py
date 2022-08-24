@@ -21,6 +21,9 @@ class Game:
         self.packname = "1"
         self.game = GameMode(self.players, self.broadcaster, create_pack(self.packname))
 
+    def json(self):
+        return {"players": self.players, "game": {"mode": self.game.mode_name}}
+
     async def add_player(self, uuid: str):
         self.players.append(uuid)
         await self.broadcaster.add_socket(uuid, None)
