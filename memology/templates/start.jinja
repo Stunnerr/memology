@@ -1,12 +1,10 @@
 {% extends "base.jinja" %}
-{% block title %}
-{% endblock title %}
 {% block head %}
     <script defer>
     function showError(text) {
         document.getElementById("auth-error").removeAttribute("hidden");
         document.getElementById("auth-error-text").innerText = text;
-        setTimeout(() => { document.getElementById("auth-error").setAttribute("hidden"); document.getElementById("auth-error-text").innerText = ""; }, 1500);
+        setTimeout(() => { document.getElementById("auth-error").setAttribute("hidden", ""); document.getElementById("auth-error-text").innerText = ""; }, 1500);
     }
     function login(username, password) {
         fetch("/api/v0/auth/login", {
@@ -16,40 +14,56 @@
             })
             .then(r => r.json())
             .then(r => {
-                if (r.success) {
-                    document.location.reload()
-                }
-                else {
-                    showError(r.error);
-                }
+                if (r.token) document.location.reload()
+                else showError(r.error);
+                
             })
     }
-    getElementById("l-password").change(function (e) {
-        if (e.target.value == ""){
-            $("#anon-login").show()
+    
+    function register(username, password) {
+        fetch("/api/v0/auth/register", {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({username:username, password:password})
+            })
+            .then(r => r.json())
+            .then(r => {
+                if (r.success) document.location.reload()
+                else showError(r.error);
+            })
+    }
+    document.addEventListener("DOMContentLoaded", function (event) {
+        document.getElementById("l-password").oninput = function (e) {
+            const anon = document.getElementById("anon-login")
+            if (e.target.value == ""){
+                anon.style.display = "inline-block"
+            }
+            else
+                anon.style.display = "none"
         }
-        else
-            $("#anon-login").hide()
-    })
-    getElementById("l-form").submit(function (e) {
-        e.preventDefault();
-        var log = $("l-username").val();
-        var pass = $("l-password").val();
-        login(log, pass)
-    });
-    $("#r-form").submit(function (e) {
-        e.preventDefault();
-        var log = $("r-username").val();
-        var pass = $("r-password").val();
-        login(log, pass)
+        document.getElementById("l-form").onsubmit = function (e) {
+            e.preventDefault();
+            var log = document.getElementById("l-username").value;
+            var pass = document.getElementById("l-password").value;
+            login(log, pass)
+        };
+        document.getElementById("r-form").onsubmit = function (e) {
+            e.preventDefault();
+            var log = document.getElementById("r-username").value;
+            var pass = document.getElementById("r-password").value;
+            register(log, pass)
+        };
     });
     </script>
 {% endblock head %}
 {% block body -%}
-    <form id="login-form" action="/" method="post" onsubmit="loginEvent(event)">
-        <input type="text" name="login" id="l-username"/>
-        <input type="password" name="password" id="l-password"/>
-        <p id="anon-login">Анонимный вход</p>
+    <form id="l-form" action="/" method="post" onsubmit="loginEvent(event)">
+        <input type="text"
+               name="login"
+               id="l-username"
+               placeholder="имя пользователя"/>
+        <input type="password" name="password" id="l-password" placeholder="пароль"/>
+        <label id="anon-login">Анонимный вход</label>
         <button type="submit">Login</button>
     </form>
     <form id="r-form" action="/" method="get">
