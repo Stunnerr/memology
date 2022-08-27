@@ -56,7 +56,7 @@ async def register(login_data: LoginModel):
     accounts = await cursor.fetchall()
     logging.debug(str(accounts))
     if len(accounts) > 0:
-        raise APIException(8)
+        raise APIException(7)
     uuid = uuid4().hex
     cursor = await cursor.execute(
         "INSERT INTO users VALUES(?, ?, ?, 'user', 0)",
