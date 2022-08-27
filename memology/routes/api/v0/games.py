@@ -17,14 +17,14 @@ router = APIRouter(
 
 @router.get("/")
 def get_games():
-    return state.games.keys()
+    return {"response": 1, "games": list(state.games.keys())}
 
 
 @router.get("/{name}")
 def get_game(name: str = Path(default=..., regex=r"[\w\-.]+")):
     if name not in state.games:
         raise APIException(10)
-    return state.games[name]
+    return state.games[name].json()
 
 
 @router.post("/{name}")
@@ -33,7 +33,7 @@ async def create_game(
     auth_data: typing.Dict[str, str] = Depends(check_token),
 ):
     if auth_data["auth"] == 0:
-        raise APIException(6)
+        raise APIException(5)
     if name in state.games:
         raise APIException(11)
     state.games[name] = Game()
@@ -55,6 +55,7 @@ async def join_game(
     await state.games[name].add_player(uuid)
     state.online[uuid].lobby = name
     return {"response": 1, "lobby_name": name}
+
 
 @router.post("/{name}/start")
 async def start_game(
