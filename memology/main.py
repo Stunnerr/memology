@@ -7,7 +7,6 @@ state = GlobalState()
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
-from starlette.exceptions import HTTPException as SHTTPException
 from fastapi.staticfiles import StaticFiles
 import uvicorn
 from passlib.hash import bcrypt
@@ -18,6 +17,7 @@ from memology.routes import pages
 from memology.routes.ws import websocket
 
 app = FastAPI(debug=True)
+app.mount("/static", StaticFiles(directory="memology/static"), name="static")
 app.include_router(pages.router)
 app.include_router(api_v0.router, prefix="/api")
 app.include_router(websocket.router)
