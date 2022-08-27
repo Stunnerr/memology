@@ -19,7 +19,7 @@ from memology.routes.ws import websocket
 
 app = FastAPI(debug=True)
 app.include_router(pages.router)
-app.include_router(api_v0.router)
+app.include_router(api_v0.router, prefix="/api")
 app.include_router(websocket.router)
 
 
