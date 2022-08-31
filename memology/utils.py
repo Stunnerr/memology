@@ -2,7 +2,7 @@ from memology.types.pack import Card, Pack
 
 
 error = {
-    1: (401, "Invalid username or password"),
+    1: (404, "Invalid username or password"),
     2: (401, "No token provided"),
     3: (401, "Invalid token"),
     4: (401, "Token has expired"),
@@ -11,8 +11,9 @@ error = {
     7: (409, "User with that name exists"),
     10: (404, "Game not found"),
     11: (409, "Game with that name already exists"),
-    12: (403, "You are in another lobby"),
+    12: (409, "You are in another lobby"),
     13: (403, "You are already in that lobby"),
+    14: (403, "You are not in lobby"),
 }
 
 def create_pack(pid: int):
