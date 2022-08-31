@@ -1,3 +1,10 @@
-.list ul {
+html, body {
+    margin: 0;
+}
+ul {
     list-style-type: none;
+}
+.header {
+    width: 100%;
+    
 }
