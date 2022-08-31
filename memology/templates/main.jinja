@@ -1,4 +1,96 @@
 {% extends "base.jinja" %}
-{% block title -%}
-Главная
-{% endblock %}
+{% block title -%}Главная{% endblock %}
+{% block head %}
+    <script defer>
+    async function getGame(name) {
+        const game = await API.getGame(name)
+        return {
+            name: game.name,
+            players: game.players,
+            mode: game.mode,
+            state: game.state,
+        }
+    }
+    async function joinGame(name) {
+        json = await API.joinGame(name)
+        if (json.response == 1) {
+            document.location.reload()
+        }
+    }
+    async function createGame(name) {
+        json = await API.createGame(name)
+        if (json.response == 1) {
+            window.dispatchEvent(new CustomEvent("refresh-list"));
+        }
+    }
+    document.addEventListener("alpine:init", () => {
+        Alpine.data("gameListData", () => {
+            return {
+                gameList: [],
+                canRefresh: true,
+                init() {
+                    API.getGames().then((games) => {this.gameList = games})
+                    this.interval = setInterval(() => {API.getGames().then((games) => {this.gameList = games})}, 5000)
+                },
+                refresh() {
+                    this.canRefresh = false
+                    setTimeout(() => {this.canRefresh = true}, 1000)
+                    clearInterval(this.interval)
+                    API.getGames().then((games) => {this.gameList = games})
+                },
+                
+            }
+        })
+        Alpine.data("gameData", () => {
+            return {
+                chosen: false,
+                timeout: 0,
+                players: [],
+                name: "",
+                mode: "",
+                state: "",
+                setGame(name) {
+                    clearTimeout(this.timeout);
+                    getGame(name).then((game) => {
+                        this.chosen = true;
+                        this.players = game.players;
+                        this.name = game.name;
+                        this.mode = game.mode;
+                        this.state = game.state;
+                    })
+                    this.timeout = setTimeout(()=>{this.setGame(name)}, 2000);
+                }
+            }
+        })
+    })
+    
+    </script>
+{% endblock head %}
+{% block body %}
+    <div class="list" id="games" x-data="gameListData" @refresh-list.window="refresh()">
+        <button @click="refresh()" x-bind:disabled="canRefresh ? null : true">Refresh</button>
+        <ul>
+            <template x-for="game in gameList">
+                <li x-text="game" @click="$dispatch('game-select', {name: game})"></li>
+            </template>
+        </ul>
+        <form x-data="{ name: '' }" @submit.prevent="createGame($data.name);$data.name='';">
+            <input x-model="name"/>
+            <button type="submit">Create</button>
+        </form>
+    </div>
+    <div class="gameinfo" id="gameinfo" x-data="gameData" x-show="chosen" @game-select.window="setGame($event.detail.name)">
+        <h3 x-text="name"></h3>
+        <ul>
+            <h4>Players:</h4>
+            <template x-for="player in players">
+                <li>
+                <p x-text="player.name"/>
+                <p hidden x-text="player.uuid"/>
+                </li>
+            </template>
+        </ul>
+        <button @click="joinGame($data.name)">Join</button>
+    </div>
+    <script></script>
+{% endblock body %}
