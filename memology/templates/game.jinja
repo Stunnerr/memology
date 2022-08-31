@@ -1,0 +1,10 @@
+{% extends "base.jinja" %}
+{% block title -%}Игра {{lobby_name}}{% endblock %}
+{% block head %}
+<script defer>
+    lobby_name = {{lobby_name}}
+    async function leaveGame() {
+        
+    }
+</script>
+{% endblock head %}
