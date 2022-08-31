@@ -11,7 +11,11 @@ router = APIRouter()
 @router.get("/", response_class=HTMLResponse)
 async def main_page(request: Request, session: str | None = Cookie(None)):
     try: 
-        uuid, auth = (await check_token(token=session)).values()
-        return templates.TemplateResponse("main.jinja", {"request": request, "username": state.online[uuid]})
+        uuid, auth = (await check_token(session)).values()
+        if state.online[uuid].lobby is None:
+            return templates.TemplateResponse("main.jinja", {"request": request, "username": state.online[uuid]})
+        return templates.TemplateResponse("game.jinja", {"request": request, "lobby_name": state.online[uuid].lobby})
     except:
-        return templates.TemplateResponse("start.jinja", {"request": request})
+        res = templates.TemplateResponse("start.jinja", {"request": request})
+        res.delete_cookie("session")
+        return res
