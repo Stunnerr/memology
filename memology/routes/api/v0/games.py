@@ -24,7 +24,10 @@ def get_games():
 def get_game(name: str = Path(default=..., regex=r"[\w\-.]+")):
     if name not in state.games:
         raise APIException(10)
-    return state.games[name].json()
+    game_json = state.games[name].to_dict()
+    game_json['name'] = name
+    game_json['players'] = [dict(uuid=uuid, name=state.online[uuid].nickname) for uuid in game_json['players']]
+    return {"response": 1, "game": game_json}
 
 
 @router.post("/{name}")
@@ -53,6 +56,20 @@ async def join_game(
     if name not in state.games:
         raise APIException(10)
     await state.games[name].add_player(uuid)
+    state.online[uuid].lobby = name
+    return {"response": 1, "lobby_name": name}
+
+@router.delete("/{name}/leave")
+async def leave_game(
+    name: str = Path(default=..., regex=r"[\w\-.]+"),
+    auth_data: typing.Dict[str, str] = Depends(check_token),
+):
+    uuid = auth_data["uuid"]
+    if state.online[uuid].lobby is None:
+        raise APIException(14)
+    if state.online[uuid].lobby != name:
+        raise APIException(12)
+    await state.games[name].remove_player(uuid)
     state.online[uuid].lobby = name
     return {"response": 1, "lobby_name": name}
 
