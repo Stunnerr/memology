@@ -13,9 +13,10 @@ async def main_page(request: Request, session: str | None = Cookie(None)):
     try: 
         uuid, auth = (await check_token(session)).values()
         if state.online[uuid].lobby is None:
-            return templates.TemplateResponse("main.jinja", {"request": request, "username": state.online[uuid]})
-        return templates.TemplateResponse("game.jinja", {"request": request, "lobby_name": state.online[uuid].lobby})
+            return templates.TemplateResponse("main.jinja", {"request": request, "user": state.online[uuid]})
+        return templates.TemplateResponse("game.jinja", {"request": request, "user": state.online[uuid]})
     except:
         res = templates.TemplateResponse("start.jinja", {"request": request})
         res.delete_cookie("session")
+        res.delete_cookie("token")
         return res
