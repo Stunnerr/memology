@@ -77,5 +77,5 @@ async def logout(auth_data = Depends(check_token)):
     user = state.online[uuid]
     if user.lobby:
         state.games[user.lobby].remove_player(uuid)
-    state.online.pop(user)
+    state.online.pop(uuid)
     return {"response": 1}
