@@ -30,6 +30,14 @@ class GameMode(BaseGameMode):
         else:
             self.players.append(Player(uuid))
 
+    def remove_player(self, uuid):
+        if self.judge.uuid == uuid:
+            self.judge = None
+        else:
+            player = [x for x in self.players if x.uuid == uuid][0]
+            self.game_pack.cards1.extend(player.hand)
+            self.players.remove(player)
+
     def can_play(self):
         return bool(self.players) and bool(self.judge)
 

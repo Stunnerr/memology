@@ -21,13 +21,19 @@ class Game:
         self.packname = "1"
         self.game = GameMode(self.players, self.broadcaster, create_pack(self.packname))
 
-    def json(self):
-        return {"players": self.players, "game": {"mode": self.game.mode_name, "state": self.state}}
+    def to_dict(self):
+        return {"players": self.players, "mode": self.game.mode_name, "state": self.state}
 
     async def add_player(self, uuid: str):
         self.players.append(uuid)
         await self.broadcaster.add_socket(uuid, None)
         self.game.add_player(uuid)
+
+    async def remove_player(self, uuid: str):
+        self.players.remove(uuid)
+        self.broadcaster.sockets.pop(uuid)
+        self.game.remove_player(uuid)
+
 
     @property
     def state(self):
