@@ -21,7 +21,7 @@ html = """
             return false;
         }
         async function auth_join(username, password) {
-            const auth = await fetch('/api/auth/login', {
+            const auth = await fetch('/api/v0/auth/login', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({username:username, password:password})
@@ -29,13 +29,13 @@ html = """
             const authout = await auth.text();
             console.log(authout);
 
-            const create = await fetch('/api/games/niger', {
+            const create = await fetch('/api/v0/games/niger', {
                 method: 'POST'
             });
             const createout = await create.json();
             console.log(createout);
 
-            const joing = await fetch('/api/games/niger/join', {
+            const joing = await fetch('/api/v0/games/niger/join', {
                 method: 'POST'
             });
             const joinout = await joing.json();
@@ -97,6 +97,6 @@ html = """
 """
 
 
-@router.get("/game/niger")
+@router.get("/testpage")
 async def game():
     return HTMLResponse(html)
