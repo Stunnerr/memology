@@ -1,13 +1,17 @@
-from dataclasses import dataclass
-import random
+from dataclasses import Field
+from pydantic import BaseModel, Extra, Field
 from typing import List
+import random
 
 
-@dataclass
-class Card:
+class Card(BaseModel):
     id: int
     path: str | None
     text: str | None
+    _owner_id: str | None
+    class Config:
+        fields = {'_owner_id': {'exclude': True}}
+        extra = Extra.allow
 
 
 class Pack:

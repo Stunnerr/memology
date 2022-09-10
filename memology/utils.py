@@ -17,8 +17,8 @@ error = {
 }
 
 def create_pack(pid: int):
-    cards1 = [Card(i, "/", None) for i in range(5)]
-    cards2 = [Card(i, None, "as") for i in range(5, 10)]
+    cards1 = [Card(id=i, path="/") for i in range(5)]
+    cards2 = [Card(id=i, text="as") for i in range(5, 10)]
     return Pack("1", cards1, cards2)
 
 def get_error(error_code):
