@@ -18,11 +18,11 @@ router = APIRouter(
 
 
 class LoginModel(BaseModel):
-    username: str = Field(regex=r"[\w\-_]+", max_length=16)
+    username: str = Field(regex=r"[a-zA-Z\-_]+", max_length=16)
     password: str | None
 
 class RegisterModel(BaseModel):
-    username: str = Field(regex=r"[\w\-_]+", max_length=16)
+    username: str = Field(regex=r"[a-zA-Z\-_]+", max_length=16)
     nickname: str
     password: str | None
 
@@ -46,9 +46,9 @@ async def login(login_data: LoginModel):
     username, password = login_data.username.lower(), login_data.password
     if not password:
         return await create_token(uuid, username, False)
-    cursor = await state.db.execute("SELECT * FROM users WHERE username=?", (username,))
+    cursor = await state.db.execute("SELECT uuid, pwdhash FROM users WHERE username=?", (username,))
     account = await cursor.fetchone()
-    if account is None or not bcrypt.verify(password, account[2]):
+    if account is None or not bcrypt.verify(password, account[1]):
         raise APIException(1)
     uuid = account[0]
     return await create_token(uuid, username, True)
@@ -57,9 +57,7 @@ async def login(login_data: LoginModel):
 @router.post("/register", dependencies=[Depends(check_no_token)])
 async def register(register_data: RegisterModel):
     username, nickname, password = register_data.username.lower(), register_data.nickname, register_data.password
-    cursor = await state.db.execute("SELECT * FROM users WHERE username=?", (username,))
-    accounts = await cursor.fetchall()
-    logging.debug(str(accounts))
+    accounts = await state.db.execute_fetchall("SELECT uuid FROM users WHERE username=?", (username,))
     if len(accounts) > 0:
         raise APIException(7)
     uuid = uuid4().hex
