@@ -46,6 +46,12 @@ class API {
         return json
     }
 
+    static async startGame(name) {
+        const res = await fetch(`/api/v0/games/${name}/start`, { method: "POST" })
+        const json = await res.json()
+        return json
+    }
+
     static async leaveGame(name) {
         const res = await fetch(`/api/v0/games/${name}/leave`, { method: "DELETE" })
         const json = await res.json()
