@@ -55,10 +55,10 @@ class GameMode(BaseGameMode):
         player = ([x for x in self.players if x.uuid == uuid] or [self.judge])[0]
         d = dict(
             state=self.state.value,
-            timer={"start": self.timer_start, "time": self.timer_time},
-            table=self.table,
-            meme=self.current_meme,
-            hand=[x for x in player.hand],
+            timer={"start": int(self.timer_start * 1000), "time": self.timer_time},
+            table=[x.dict() for x in self.table],
+            meme=self.current_meme.dict() if self.current_meme else None,
+            hand=[x.dict() for x in player.hand],
         )
         return d
 
@@ -73,7 +73,7 @@ class GameMode(BaseGameMode):
                     "type": 1,
                     "id": self.event_id,
                     "state": state.value,
-                    "timer": {"start": t_start, "time": t_time},
+                    "timer": {"start": int(t_start * 1000), "time": t_time},
                 }
             }
         )
@@ -82,16 +82,16 @@ class GameMode(BaseGameMode):
         # Start the game
         await self.update_state(GameState.STATE_STARTED)
         # stupid check, will be removed
-        if len(self.players) * 3 - len(self.game_pack.cards1) > 2:
+        if len(self.players) * 3 - len(self.game_pack.cards2) > 2:
             raise ValueError("Too many players")
         # give everybody cards
         for player in self.players:
-            for _ in range(min(len(self.game_pack.cards1), 3)):
-                card = self.game_pack.cards1.pop()
+            for _ in range(min(len(self.game_pack.cards2), 3)):
+                card = self.game_pack.cards2.pop()
                 card.owner_id = player.uuid
                 player.hand.append(card)
             await self.broadcaster.send_personal(
-                player.uuid, {"event": {"type": 2, "add": [x.id for x in player.hand]}}
+                player.uuid, {"event": {"type": 2, "hand": [x.dict() for x in player.hand]}}
             )
         # Actually start the game
         await self.update_state(GameState.STATE_STARTED, time(), 4)
@@ -106,7 +106,7 @@ class GameMode(BaseGameMode):
             self.event_id += 1
             self.current_meme = self.game_pack.cards1.pop()
             await self.broadcaster.broadcast(
-                {"event": {"type": 3, "id": self.event_id, "meme": self.current_meme.id}}
+                {"event": {"type": 3, "id": self.event_id, "meme": self.current_meme.dict()}}
             )
             # print("Current meme:", self.current_meme)
             # Fun part 1
@@ -127,7 +127,7 @@ class GameMode(BaseGameMode):
                             {
                                 "event": {
                                     "type": 5,
-                                    "id": self.event_id + len(self.table),
+                                    "id": self.event_id,
                                     "cnt": len(self.table),
                                 }
                             }
@@ -135,7 +135,7 @@ class GameMode(BaseGameMode):
                 # cpu anti-explosion
                 await asyncio.sleep(0.1)
             # workaround
-            self.event_id += len(self.table)
+            self.event_id += 1
             # print("Table:", self.table)
             # Fun part 2
             await self.update_state(GameState.STATE_JUDGE_CHOOSING, time(), 30)
@@ -145,7 +145,7 @@ class GameMode(BaseGameMode):
                     "event": {
                         "type": 6,
                         "id": self.event_id,
-                        "cards": [x.id for x in self.table],
+                        "cards": [x.dict() for x in self.table],
                     }
                 }
             )
@@ -158,9 +158,9 @@ class GameMode(BaseGameMode):
                             "event": {
                                 "type": 7,
                                 "id": self.event_id,
-                                "win_meme": self.current_meme,
-                                "win_card": ans.id,
-                                "win_user": ans.owner_id,
+                                "meme": self.current_meme.dict(),
+                                "card": ans.dict(),
+                                "player": ans.owner_id,
                             }
                         }
                     )
@@ -177,7 +177,7 @@ class GameMode(BaseGameMode):
                     del self.game_pack.cards2[cnt:]
                     await self.broadcaster.send_personal(
                         player.uuid,
-                        {"event": {"type": 2, "add": [x.id for x in player.hand]}},
+                        {"event": {"type": 2, "hand": [x.dict() for x in player.hand]}},
                     )
             self.table.clear()
         logging.info("Game %s ended.")
