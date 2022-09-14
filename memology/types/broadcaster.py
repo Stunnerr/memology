@@ -23,13 +23,15 @@ class WebSocketBroadcaster:
             except:
                 pass
         self.sockets[uuid] = socket
+        self.wait_id[uuid] = None
 
     async def ask(self, uuid, event_id):
         if self.last_id.get(uuid, None) == event_id:
             return self.last_ans[uuid]
-        self.wait_id[uuid] = event_id
-        self.last_ans[uuid] = None
-        await self.sockets[uuid].send_json({"event": {"type": 4, "id": event_id}})
+        if self.wait_id.get(uuid, None) != event_id:
+            await self.sockets[uuid].send_json({"event": {"type": 4, "id": event_id}})
+            self.wait_id[uuid] = event_id
+            self.last_ans[uuid] = None
 
     async def send_personal(self, uuid, message):
         await self.sockets[uuid].send_json(message)
