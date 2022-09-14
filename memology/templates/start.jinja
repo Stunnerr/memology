@@ -28,7 +28,7 @@
           method="post"
           x-data="{username: '', password: ''}"
           @submit.prevent="login($data.username, $data.password)">
-        <input type="text" x-model="username" placeholder="юзернейм" required/>
+        <input type="text" x-model="username" placeholder="юзернейм" pattern="[a-z\-_]{,16}" required/>
         <input type="password" x-model="password" placeholder="пароль"/>
         <label id="anon-login" x-show="!password">Анонимный вход</label>
         <button type="submit">Login</button>
@@ -38,7 +38,7 @@
           method="post"
           x-data="{username:'', nickname:'', password:''}"
           @submit.prevent="register($data.username, $data.nickname, $data.password)">
-        <input type="text" x-model="username" placeholder="юзернейм" required/>
+        <input type="text" x-model="username" placeholder="юзернейм" pattern="[a-z\-_]{,16}" required/>
         <input type="text" x-model="nickname" placeholder="ник" required/>
         <input type="password" x-model="password" placeholder="пароль" required/>
         <button type="submit">Register</button>
