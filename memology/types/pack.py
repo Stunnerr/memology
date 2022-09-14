@@ -8,9 +8,9 @@ class Card(BaseModel):
     id: int
     path: str | None
     text: str | None
-    _owner_id: str | None
+    owner_id: str | None
     class Config:
-        fields = {'_owner_id': {'exclude': True}}
+        fields = {'owner_id': {'exclude': True}}
         extra = Extra.allow
 
 
