@@ -1,7 +1,12 @@
 {% extends "base.jinja" %}
 {% block title -%}Главная{% endblock %}
 {% block head %}
-    <script defer>
+    <script>
+    async function logout(){
+        await API.logout()
+        document.location.path = "/"
+        document.location.reload()
+    }
     async function getGame(name) {
         const game = await API.getGame(name)
         return {
@@ -66,23 +71,28 @@
     
     </script>
 {% endblock head %}
+{% block header %}
+    <button x-data @click="logout()">Logout</button>
+{% endblock header %}
 {% block body %}
-    <div class="list" id="games" x-data="gameListData" @refresh-list.window="refresh()">
-        <button @click="refresh()" x-bind:disabled="canRefresh ? null : true">Refresh</button>
+    <div class="list" id="games" x-data="gameListData" @refresh-list.window="$data.refresh()">
+        <button @click="$dispatch('refresh-list')" x-bind:disabled="canRefresh ? null : true">Refresh</button>
         <ul>
             <template x-for="game in gameList">
                 <li x-text="game" @click="$dispatch('game-select', {name: game})"></li>
             </template>
         </ul>
+        {% if user.auth %}
         <form x-data="{ name: '' }" @submit.prevent="createGame($data.name);$data.name='';">
             <input x-model="name"/>
             <button type="submit">Create</button>
         </form>
+        {% endif %}
     </div>
     <div class="gameinfo" id="gameinfo" x-data="gameData" x-show="chosen" @game-select.window="setGame($event.detail.name)">
         <h3 x-text="name"></h3>
+        <h4>Players:</h4>
         <ul>
-            <h4>Players:</h4>
             <template x-for="player in players">
                 <li>
                 <p x-text="player.name"/>
