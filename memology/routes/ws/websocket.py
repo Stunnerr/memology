@@ -1,5 +1,4 @@
 import json
-import logging
 import typing
 from fastapi import APIRouter, Depends, Path, WebSocket
 
@@ -25,21 +24,19 @@ async def game_ws(
     await websocket.send_json(
         {"event": {"type": 0, "id": 0, "game_data": state.games[lobby_name].game.get_data(uuid)}}
     )
-    logging.info(f"Socket from {uuid} connected")
     await state.games[lobby_name].broadcaster.add_socket(uuid, websocket)
     while True:
         try:
             msg = await websocket.receive_text()
             try:
                 ans = json.loads(msg)
-                if "answer" not in ans:
+                if "answer" not in ans.keys():
                     continue
-                if all(k in ans['answer'].keys() for k in ["event_id", "card_id"]):
+                if not all(k in ans['answer'].keys() for k in ["event_id", "card_id"]):
                     continue
             except ValueError:
                 await websocket.send_text("_pong")
                 continue
             state.games[lobby_name].broadcaster.answer(uuid, ans)
         except:
-            logging.info(f"Socket from {uuid} disconnected")
             return
