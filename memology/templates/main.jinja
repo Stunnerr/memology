@@ -84,12 +84,12 @@
         </ul>
         {% if user.auth %}
         <form x-data="{ name: '' }" @submit.prevent="createGame($data.name);$data.name='';">
-            <input x-model="name"/>
+            <input type="text" x-model="name"/>
             <button type="submit">Create</button>
         </form>
         {% endif %}
     </div>
-    <div class="gameinfo" id="gameinfo" x-data="gameData" x-show="chosen" @game-select.window="setGame($event.detail.name)">
+    <div x-cloak class="gameinfo" id="gameinfo" x-data="gameData" x-show="chosen" @game-select.window="setGame($event.detail.name)">
         <h3 x-text="name"></h3>
         <h4>Players:</h4>
         <ul>
