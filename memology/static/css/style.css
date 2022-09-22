@@ -1,10 +1,140 @@
-html, body {
-    margin: 0;
+*,
+*:before,
+*:after {
+    box-sizing: border-box;
 }
+
+[x-cloak] {
+    display: none;
+}
+
+html,
+body {
+    margin: 0;
+    background-color: #fff;
+}
+
 ul {
     list-style-type: none;
 }
+
 .header {
     width: 100%;
-    
+
+}
+
+.cards {
+    display: flex;
+    flex-direction: row;
+    align-content: center;
+    justify-content: space-between center;
+}
+
+.blur {
+    filter: blur(4px);
+}
+
+.auth-form {
+    display: flex;
+    flex-direction: column;
+    padding: 0px 40px;
+}
+
+.tab-wrapper {
+    background-color: #eee;
+    border-radius: 10px;
+    padding-bottom: 20px;
+    justify-self: center;
+    align-self: center;
+    max-width: 20vw;
+    box-shadow: 2px 2px 10px 0px #ccc;
+}
+
+.tab-wrapper nav {
+    display: flex;
+    justify-content: space-around;
+}
+
+.tab-wrapper nav :first-child {
+    border-radius: 10px 0 0 0;
+}
+
+.tab-wrapper nav :last-child {
+    border-radius: 0 10px 0 0;
+}
+
+.tab-btn {
+    cursor: default;
+    background-color: #ddd;
+    text-decoration: none;
+    color: black;
+    padding: 8px 0px;
+    margin-top: 0px;
+    width: 50%;
+}
+
+.tab-btn:disabled {
+    background-color: #eee;
+}
+
+input[type="text"],
+input[type="password"] {
+    appearance: none;
+    transition: background-color 0.1s;
+    border: none;
+    background-color: #ddd;
+    margin-top: 10px;
+    padding: 10px;
+    border-bottom: 2px solid #ddd;
+    border-radius: 4px;
+}
+
+input[type="text"].error,
+input[type="password"].error {
+    border-color: #fdd;
+    background-color: #fdd;
+}
+
+input[type="text"]:focus-visible,
+input[type="password"]:focus-visible {
+    outline: none;
+    background-color: #fff;
+}
+
+::placeholder {
+    color: #444;
+}
+
+.flex-col {
+    display: flex;
+    flex-direction: column;
+}
+
+#anon-login {
+    color: #222;
+    font-size: 0.8em;
+}
+
+button {
+    appearance: none;
+    border: none;
+    border-radius: 4px;
+    margin-top: 10px;
+    padding: 10px;
+    background-color: #ddd;
+    transition: filter 0.1s;
+}
+
+button:not([disabled]):hover {
+    filter: contrast(110%);
+}
+
+button:focus-visible,
+button:not([disabled]):active {
+    filter: contrast(95%);
+}
+
+*:focus,
+*:focus-visible {
+    outline: none;
 }
