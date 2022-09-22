@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from jose import jwt
 from passlib.hash import bcrypt
 from memology.types.exceptions import APIException
+from memology.types.models import LoginModel, RegisterModel
 from memology.types.user import User
 
 from memology.dependencies.access import check_token, check_no_token
@@ -15,16 +16,6 @@ from memology.main import state
 router = APIRouter(
     prefix="/auth", tags=["auth"]
 )
-
-
-class LoginModel(BaseModel):
-    username: str = Field(regex=r"[a-zA-Z\-_]+", max_length=16)
-    password: str | None
-
-class RegisterModel(BaseModel):
-    username: str = Field(regex=r"[a-zA-Z\-_]+", max_length=16)
-    nickname: str
-    password: str | None
 
 
 async def create_token(uuid, username, auth):
