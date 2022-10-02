@@ -7,7 +7,18 @@ from memology.types.exceptions import APIException
 from memology.main import state
 
 
-async def check_token(token: str | None = Query(default=None), session: str | None = Cookie(default=None)):
+async def check_auth(
+    token: str | None = Query(default=None), session: str | None = Cookie(default=None)
+):
+    auth_data = check_token(token, session)
+    if auth_data["auth"] == 0:
+        raise APIException(5)
+    return auth_data
+
+
+async def check_token(
+    token: str | None = Query(default=None), session: str | None = Cookie(default=None)
+):
     session = token or session
     if session is None:
         raise APIException(3)
@@ -27,7 +38,10 @@ async def check_token(token: str | None = Query(default=None), session: str | No
         raise APIException(4)
     return {"uuid": uuid, "auth": auth}
 
-async def check_no_token(token: str | None = Query(default=None), session: str | None = Cookie(default=None)):
+
+async def check_no_token(
+    token: str | None = Query(default=None), session: str | None = Cookie(default=None)
+):
     try:
         await check_token(token, session)
         raise APIException(7)
