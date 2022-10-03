@@ -1,5 +1,4 @@
-from datetime import datetime
-import logging
+from time import time
 from uuid import uuid4
 from fastapi.responses import JSONResponse
 from fastapi import APIRouter, Depends
@@ -17,7 +16,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 async def create_token(uuid, username, auth):
     state.online[uuid] = User(username, auth)
-    ts = datetime.now().timestamp()
+    ts = time()
     token = jwt.encode(
         {"uuid": uuid, "exp_ts": ts + 1209600, "auth": int(auth)},
         state.SECRET_KEY,

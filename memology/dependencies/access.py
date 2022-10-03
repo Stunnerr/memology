@@ -1,6 +1,5 @@
+from time import time
 from fastapi import Cookie, Query
-
-from datetime import datetime
 from jose import jwt
 from memology.types.exceptions import APIException
 
@@ -30,7 +29,7 @@ async def check_token(
         raise APIException(4)
     if not {"uuid", "exp_ts", "auth"}.issubset(set(decoded)):
         raise APIException(4)
-    if datetime.now().timestamp() > decoded["exp_ts"]:
+    if time() > decoded["exp_ts"]:
         raise APIException(5)
     uuid = decoded["uuid"]
     auth = decoded["auth"]
