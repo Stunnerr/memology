@@ -44,6 +44,6 @@ async def check_no_token(
 ):
     try:
         await check_token(token, session)
-        raise APIException(7)
     except:
-        pass
+        return
+    raise APIException(7)
