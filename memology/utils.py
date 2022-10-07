@@ -1,28 +1,38 @@
 from memology.types.pack import Card, Pack
-
+from fastapi import status
 
 error = {
-    1: (404, "Invalid username or password"),
-    2: (401, "No token provided"),
-    3: (401, "Invalid token"),
-    4: (401, "Token has expired"),
-    5: (403, "Must be real user"),
-    6: (401, "Already logged in"),
-    7: (409, "User with that name exists"),
-    8: (403, "Access denied"),
-    9: (500, "Internal error"),
-    10: (404, "Game not found"),
-    11: (409, "Game with that name already exists"),
-    12: (409, "You are in another lobby"),
-    13: (403, "You are already in that lobby"),
-    14: (403, "You are not in lobby"),
-    20: (403, "Invalid file type provided"),
+    1: (status.HTTP_404_NOT_FOUND, "Invalid username or password"),
+    2: (status.HTTP_401_UNAUTHORIZED, "No token provided"),
+    3: (status.HTTP_401_UNAUTHORIZED, "Invalid token"),
+    4: (status.HTTP_401_UNAUTHORIZED, "Token has expired"),
+    5: (status.HTTP_403_FORBIDDEN, "Must be real user"),
+    6: (status.HTTP_401_UNAUTHORIZED, "Already logged in"),
+    7: (status.HTTP_409_CONFLICT, "User with that name exists"),
+    8: (status.HTTP_403_FORBIDDEN, "Access denied"),
+    9: (status.HTTP_500_INTERNAL_SERVER_ERROR, "Internal error"),
+    10: (status.HTTP_404_NOT_FOUND, "Game not found"),
+    11: (status.HTTP_409_CONFLICT, "Game with that name already exists"),
+    12: (status.HTTP_409_CONFLICT, "You are in another lobby"),
+    13: (status.HTTP_403_FORBIDDEN, "You are already in that lobby"),
+    14: (status.HTTP_403_FORBIDDEN, "You are not in lobby"),
+    20: (status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "Invalid file type provided"),
 }
+
+
+def load_pack(pid: int, state):
+    if pid in state.packs:
+        return state.packs[pid]
+    pack = init_pack(pid)
+    state.packs[pid] = pack
+    return pack
+
 
 def init_pack(pid: int):
     cards1 = [Card(id=i, path="/") for i in range(5)]
     cards2 = [Card(id=i, text="as") for i in range(5, 10)]
     return Pack("1", cards1, cards2)
+
 
 def get_error(error_code):
     return error[error_code]
