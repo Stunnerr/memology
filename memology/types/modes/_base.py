@@ -13,6 +13,7 @@ class BaseGameMode(ABC):
     players: List[Player]
     broadcaster: WebSocketBroadcaster
     state: GameState
+    prev_state: GameState
 
     def __init__(
         self, players: List[str], broadcaster: WebSocketBroadcaster, pack: Pack
@@ -27,13 +28,13 @@ class BaseGameMode(ABC):
         pass
 
     @abstractmethod
-    def can_play(self):
+    def can_play(self) -> bool:
         pass
-    
+
     @abstractmethod
     def get_data(self, uuid: str):
         pass
-    
+
     def __str__(self):
         return self.mode_name
 
