@@ -17,6 +17,8 @@ error = {
     13: (status.HTTP_403_FORBIDDEN, "You are already in that lobby"),
     14: (status.HTTP_403_FORBIDDEN, "You are not in lobby"),
     20: (status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "Invalid file type provided"),
+    30: (status.HTTP_400_BAD_REQUEST, "Passwords do not match"),
+    31: (status.HTTP_400_BAD_REQUEST, "New password is equal to old password")
 }
 
 
