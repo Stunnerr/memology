@@ -15,6 +15,8 @@ class GameMode(BaseGameMode):
     event_id = 0
     table: List[Card] = []
     judge: Player = None
+    event: asyncio.Event
+    pause_time: int
 
     def __init__(
         self, players: List[str], broadcaster: WebSocketBroadcaster, pack: Pack
@@ -23,6 +25,9 @@ class GameMode(BaseGameMode):
         self.timer_start = 0
         self.timer_time = 0
         self.current_meme = None
+        self.pause_time = 0
+        self.event = asyncio.Event(loop=asyncio.get_event_loop())
+        self.event.set()
 
     def add_player(self, uuid):
         if not self.judge:
@@ -40,6 +45,20 @@ class GameMode(BaseGameMode):
 
     def can_play(self):
         return bool(self.players) and bool(self.judge)
+
+    async def pause(self):
+        if self.event.is_set():
+            self.timer_start += time() - self.pause_time
+            self.pause_time = 0
+            await self.update_state(self.prev_state, self.timer_start, self.timer_time)
+            self.event.clear()
+        else:
+            self.prev_state = self.state
+            await self.update_state(
+                GameState.STATE_PAUSED, self.timer_start, self.timer_time
+            )
+            self.pause_time = time()
+            self.event.set()
 
     async def ask_hand(self, player: Player, event_id: int):
         answer = await self.broadcaster.ask(player.uuid, event_id)
@@ -85,28 +104,40 @@ class GameMode(BaseGameMode):
         if len(self.players) * 3 - len(self.game_pack.cards2) > 2:
             raise ValueError("Too many players")
         # give everybody cards
+        await self.event.wait()
         for player in self.players:
             for _ in range(min(len(self.game_pack.cards2), 3)):
                 card = self.game_pack.cards2.pop()
                 card.owner_id = player.uuid
                 player.hand.append(card)
             await self.broadcaster.send_personal(
-                player.uuid, {"event": {"type": 2, "hand": [x.dict() for x in player.hand]}}
+                player.uuid,
+                {"event": {"type": 2, "hand": [x.dict() for x in player.hand]}},
             )
         # Actually start the game
+        await self.event.wait()
         await self.update_state(GameState.STATE_STARTED, time(), 4)
-        await asyncio.sleep(4)
+        while self.timer_start + self.timer_time > time():
+            await self.event.wait()
+            await asyncio.sleep(0.2)
         # Play while there are cards left
         while (
             len(self.game_pack.cards1) > 0
             and len([card for x in self.players for card in x.hand]) > 0
         ):
+            await self.event.wait()
             # Change some vars
             self.won_card = None
             self.event_id += 1
             self.current_meme = self.game_pack.cards1.pop()
             await self.broadcaster.broadcast(
-                {"event": {"type": 3, "id": self.event_id, "meme": self.current_meme.dict()}}
+                {
+                    "event": {
+                        "type": 3,
+                        "id": self.event_id,
+                        "meme": self.current_meme.dict(),
+                    }
+                }
             )
             # print("Current meme:", self.current_meme)
             # Fun part 1
@@ -116,6 +147,7 @@ class GameMode(BaseGameMode):
                 len(self.table) < len(self.players)
                 and self.timer_start + self.timer_time > time()
             ):
+                await self.event.wait()
                 for player in self.players:
                     # bruh method
                     ans = await self.ask_hand(player, self.event_id)
@@ -139,6 +171,7 @@ class GameMode(BaseGameMode):
             # print("Table:", self.table)
             # Fun part 2
             await self.update_state(GameState.STATE_JUDGE_CHOOSING, time(), 30)
+            await self.event.wait()
             self.event_id += 1
             await self.broadcaster.broadcast(
                 {
@@ -150,6 +183,7 @@ class GameMode(BaseGameMode):
                 }
             )
             while self.timer_time + self.timer_start > time():
+                await self.event.wait()
                 ans = await self.ask_judge(self.event_id)
                 if ans is not None:
                     self.won_card = ans
@@ -166,18 +200,22 @@ class GameMode(BaseGameMode):
                     )
                     break
                 await asyncio.sleep(0.5)
+            await self.event.wait()
             await self.update_state(GameState.STATE_ROUND_END, time(), 5)
             logging.info("Funniest meme: %s + %s", self.current_meme, self.won_card)
             for player in self.players:
                 # if player.uuid == self.won_card.owner_id:
                 #     player.prizes.append(self.current_meme)
+                await self.event.wait()
                 if len(player.hand) < 3:
                     cnt = max(len(player.hand) - 3, -len(self.game_pack.cards2))
                     player.hand.extend(self.game_pack.cards2[cnt:])
                     del self.game_pack.cards2[cnt:]
+                    await self.event.wait()
                     await self.broadcaster.send_personal(
                         player.uuid,
                         {"event": {"type": 2, "hand": [x.dict() for x in player.hand]}},
                     )
+            await self.event.wait()
             self.table.clear()
         logging.info("Game %s ended.")
