@@ -28,6 +28,10 @@ class BaseGameMode(ABC):
         pass
 
     @abstractmethod
+    def remove_player(self, uuid):
+        pass
+
+    @abstractmethod
     def can_play(self) -> bool:
         pass
 
