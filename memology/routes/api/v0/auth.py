@@ -57,7 +57,7 @@ async def register(register_data: RegisterModel):
         raise APIException(7)
     uuid = uuid4().hex
     cursor = await state.db.execute(
-        "INSERT INTO users VALUES(?, ?, ?, ?, 'user', 0)",
+        "INSERT INTO users VALUES(?, ?, ?, ?, 'user')",
         (uuid, username, nickname, bcrypt.hash(password)),
     )
     await cursor.close()
