@@ -22,12 +22,17 @@ class Card(BaseModel):
 class Pack:
     id: int
     name: str
-    creator: str
+    tags: str
+    author: str
+    desc: str
     cards1: List[Card]
     cards2: List[Card]
 
-    def __init__(self, name, cards1, cards2):
+    def __init__(self, name, tags, author, desc, cards1, cards2):
         self.name = name
+        self.tags = tags
+        self.author = author
+        self.desc = desc
         self.cards1 = cards1
         self.cards2 = cards2
 
