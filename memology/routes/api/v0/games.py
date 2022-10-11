@@ -8,6 +8,7 @@ from memology.types.game import Game
 from memology.dependencies.access import check_token, check_auth
 from memology.main import state
 from memology.types.models import LobbyJoinModel, LobbyModel
+from memology.types.states import GameState
 
 name_regex = r"[\w\-. ]+"
 
@@ -49,10 +50,13 @@ async def create_game(model: LobbyModel, name: str = Path(default=..., regex=nam
 async def update_game(model: LobbyModel, name: str = Path(default=..., regex=name_regex)):
     if name not in state.games:
         raise APIException(10)
+    lobby = state.games[name]
+    if lobby.state != GameState.STATE_NOT_STARTED:
+        raise APIException(18)
     pack_id, max_players, password = model.dict().values()
-    state.games[name].pack_id = pack_id
-    state.games[name].max_players = max_players
-    state.games[name].password = password
+    lobby.pack_id = pack_id
+    lobby.max_players = max_players
+    lobby.password = password
     return {"response": 1, "lobby_name": name}
 
 
@@ -90,7 +94,9 @@ async def start_game(
     lobby = state.games[name]
     if not lobby.players or lobby.players[0] != uuid:
         raise APIException(17)
-    c = lobby.play()
+    if lobby.state != GameState.STATE_NOT_STARTED:
+        raise APIException(18)
+    c = await lobby.play()
     return {"response": int(c)}
 
 
