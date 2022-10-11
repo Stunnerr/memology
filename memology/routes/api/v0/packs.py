@@ -22,7 +22,7 @@ async def search_packs(search: SearchModel):
 
 @router.get("/{pid}", dependencies=[Depends(check_token)])
 async def get_pack(pid: int):
-    pack = load_pack(pid)
+    pack = await load_pack(pid)
     return {"name": pack.name, "cnt_1": len(pack.cards1), "cnt_2": len(pack.cards2)}
 
 
@@ -30,7 +30,8 @@ async def get_pack(pid: int):
 async def get_card(pid: int, c: int, cid: int):
     if c not in [1, 2]:
         raise HTTPException(404)
-    pack = load_pack(pid, state)
+    pack = await load_pack(pid, state)
+    cid -= 1
     if c == 1:
         return FileResponse(
             f"instance_data/packs/{pid}/cards1/{pack.cards1[cid].path}",
@@ -61,8 +62,8 @@ async def create_pack(pack_data: PackModel, auth_data=Depends(check_auth)):
 @router.put("/{pid}")
 async def update_pack(pid: int, pack_data: PackModel, auth_data=Depends(check_auth)):
     uuid = auth_data["uuid"]
-    pack = load_pack(pid)
-    if pack.creator != uuid:
+    pack = await load_pack(pid)
+    if pack.author != uuid:
         raise APIException(8)
     pack_dict = pack_data.dict()
     name, tags, desc = pack_dict.values()
@@ -82,8 +83,8 @@ async def set_icon(pid: int, file: UploadFile = File(), auth_data=Depends(check_
     uuid = auth_data["uuid"]
     if file.content_type not in ("image/png", "image/jpeg"):
         raise APIException(20)
-    pack = load_pack(pid)
-    if pack.creator != uuid:
+    pack = await load_pack(pid)
+    if pack.author != uuid:
         raise APIException(8)
     ext = file.filename.split(".")[-1]  # file extension
     async with aiofiles.open(
@@ -99,8 +100,8 @@ async def add_card1(pid: int, file: UploadFile = File(), auth_data=Depends(check
     uuid = auth_data["uuid"]
     if file.content_type not in ("image/png", "image/jpeg"):
         raise APIException(20)
-    pack = load_pack(pid)
-    if pack.creator != uuid:
+    pack = await load_pack(pid)
+    if pack.author != uuid:
         raise APIException(8)
     ext = file.filename.split(".")[-1]  # file extension
     async with aiofiles.open(
@@ -114,8 +115,8 @@ async def add_card1(pid: int, file: UploadFile = File(), auth_data=Depends(check
 @router.post("/{pid}/cards2/add")
 async def add_card2(pid: int, card: str, auth_data=Depends(check_auth)):
     uuid = auth_data["uuid"]
-    pack = load_pack(pid)
-    if pack.creator != uuid:
+    pack = await load_pack(pid)
+    if pack.author != uuid:
         raise APIException(8)
     async with aiofiles.open(
         f"instance_data/packs/{pid}/cards2.json", "r+"
