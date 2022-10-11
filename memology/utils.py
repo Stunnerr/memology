@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+from memology.main import state
 from memology.types.pack import Card, Pack
 from fastapi import status
 
@@ -19,24 +22,33 @@ error = {
     15: (status.HTTP_403_FORBIDDEN, "Invalid lobby password"),
     16: (status.HTTP_403_FORBIDDEN, "Lobby is full"),
     17: (status.HTTP_403_FORBIDDEN, "You are not admin"),
+    18: (status.HTTP_409_CONFLICT, "Game already started"),
     20: (status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "Invalid file type provided"),
     30: (status.HTTP_400_BAD_REQUEST, "Passwords do not match"),
     31: (status.HTTP_400_BAD_REQUEST, "New password is equal to old password")
 }
 
 
-def load_pack(pid: int, state):
+async def load_pack(pid: int, state):
     if pid in state.packs:
         return state.packs[pid]
-    pack = init_pack(pid)
+    pack = await init_pack(pid)
     state.packs[pid] = pack
     return pack
 
 
-def init_pack(pid: int):
-    cards1 = [Card(id=i, path="/") for i in range(5)]
-    cards2 = [Card(id=i, text="as") for i in range(5, 10)]
-    return Pack("1", cards1, cards2)
+async def init_pack(pid: int):
+    cards2_json = json.load(open(f"instance_data/packs/{pid}/cards2.json", "r"))
+    cards1 = []
+    cards2 = []
+    id = 0
+    name, tags, author, desc = (await state.db.execute_fetchall("SELECT name, tags, author, desc FROM packs WHERE oid=?", [pid]))[0]
+    for x in Path(f"instance_data/packs/{pid}/cards1").iterdir():
+        cards1.append(Card(id=(id := id + 1), path=x.absolute(), ext=x.suffix))
+    id = 0
+    for x in cards2_json:
+        cards2.append(Card(id=(id := id + 1), text=x))
+    return Pack(name, tags, author, desc, cards1, cards2)
 
 
 def get_error(error_code):
