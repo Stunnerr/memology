@@ -79,7 +79,7 @@ async def update_pack(pid: int, pack_data: PackModel, auth_data=Depends(check_au
 
 
 @router.post("/{pid}/icon")
-async def set_icon(pid: int, file: UploadFile = File(), auth_data=Depends(check_auth)):
+async def set_icon(pid: int, file: UploadFile = File(...), auth_data=Depends(check_auth)):
     uuid = auth_data["uuid"]
     if file.content_type not in ("image/png", "image/jpeg"):
         raise APIException(20)
@@ -96,7 +96,7 @@ async def set_icon(pid: int, file: UploadFile = File(), auth_data=Depends(check_
 
 
 @router.post("/{pid}/cards1/add")
-async def add_card1(pid: int, file: UploadFile = File(), auth_data=Depends(check_auth)):
+async def add_card1(pid: int, file: UploadFile = File(...), auth_data=Depends(check_auth)):
     uuid = auth_data["uuid"]
     if file.content_type not in ("image/png", "image/jpeg"):
         raise APIException(20)
