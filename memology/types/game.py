@@ -23,7 +23,6 @@ class Game:
         self.players = []
         self.pack_id = pack_id
         self.max_players = max_players
-        self.game = GameMode(self.players, self.broadcaster, load_pack(self.pack_id))
 
     def to_dict(self):
         return {
@@ -35,12 +34,14 @@ class Game:
     async def add_player(self, uuid: str):
         self.players.append(uuid)
         await self.broadcaster.add_socket(uuid, None)
-        self.game.add_player(uuid)
+        if self.game:
+            self.game.add_player(uuid)
 
     async def remove_player(self, uuid: str):
         self.players.remove(uuid)
         self.broadcaster.sockets.pop(uuid)
-        self.game.remove_player(uuid)
+        if self.game:
+            self.game.remove_player(uuid)
 
     @property
     def state(self):
@@ -52,7 +53,8 @@ class Game:
         except:
             logging.exception(traceback.format_exc())
 
-    def play(self):
+    async def play(self):
+        self.game = GameMode(self.players, self.broadcaster, await load_pack(self.pack_id))
         c = self.game.can_play()
         if c:
             self.game_task = asyncio.create_task(self.play_game())
