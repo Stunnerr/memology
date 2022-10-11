@@ -6,7 +6,8 @@ from memology.types.broadcaster import WebSocketBroadcaster
 
 from memology.types.modes._base import BaseGameMode
 from memology.types.modes.classic import GameMode
-from memology.utils import create_pack
+from memology.types.states import GameState
+from memology.utils import load_pack
 
 
 class Game:
@@ -14,15 +15,22 @@ class Game:
     broadcaster = WebSocketBroadcaster()
     game: BaseGameMode
     game_task: asyncio.Task
-    packname: str
+    pack_id: int
+    max_players: int
+    password: str
 
-    def __init__(self) -> None:
+    def __init__(self, pack_id: int = 1, max_players: int = 6, password: str = None) -> None:
         self.players = []
-        self.packname = "1"
-        self.game = GameMode(self.players, self.broadcaster, create_pack(self.packname))
+        self.pack_id = pack_id
+        self.max_players = max_players
+        self.game = GameMode(self.players, self.broadcaster, load_pack(self.pack_id))
 
     def to_dict(self):
-        return {"players": self.players, "mode": self.game.mode_name, "state": self.state}
+        return {
+            "players": self.players,
+            "mode": self.game.mode_name,
+            "state": self.state,
+        }
 
     async def add_player(self, uuid: str):
         self.players.append(uuid)
@@ -33,7 +41,6 @@ class Game:
         self.players.remove(uuid)
         self.broadcaster.sockets.pop(uuid)
         self.game.remove_player(uuid)
-
 
     @property
     def state(self):
@@ -50,3 +57,9 @@ class Game:
         if c:
             self.game_task = asyncio.create_task(self.play_game())
         return c
+
+    def pause(self):
+        if self.state != GameState.STATE_NOT_STARTED:
+            self.game.pause()
+            return True
+        return False

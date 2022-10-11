@@ -5,8 +5,11 @@ from memology.types.exceptions import APIException
 
 from memology.types.game import Game
 
-from memology.dependencies.access import check_token
+from memology.dependencies.access import check_token, check_auth
 from memology.main import state
+from memology.types.models import LobbyJoinModel, LobbyModel
+
+name_regex = r"[\w\-. ]+"
 
 router = APIRouter(
     prefix="/games",
@@ -21,66 +24,104 @@ def get_games():
 
 
 @router.get("/{name}")
-def get_game(name: str = Path(default=..., regex=r"[\w\-.]+")):
+def get_game(name: str = Path(default=..., regex=name_regex)):
     if name not in state.games:
         raise APIException(10)
     game_json = state.games[name].to_dict()
-    game_json['name'] = name
-    game_json['players'] = [dict(uuid=uuid, name=state.online[uuid].nickname) for uuid in game_json['players']]
+    game_json["name"] = name
+    game_json["players"] = [
+        dict(uuid=uuid, name=state.online[uuid].nickname)
+        for uuid in game_json["players"]
+    ]
     return {"response": 1, "game": game_json}
 
 
-@router.post("/{name}")
-async def create_game(
-    name: str = Path(default=..., regex=r"[\w\-.]+"),
-    auth_data: typing.Dict[str, str] = Depends(check_token),
-):
-    if auth_data["auth"] == 0:
-        raise APIException(5)
+@router.post("/{name}", dependencies=[Depends(check_auth)])
+async def create_game(model: LobbyModel, name: str = Path(default=..., regex=name_regex)):
     if name in state.games:
         raise APIException(11)
-    state.games[name] = Game()
+    pack_id, max_players, password = model.dict().values()
+    state.games[name] = Game(pack_id, max_players, password)
+    return {"response": 1, "lobby_name": name}
+
+
+@router.put("/{name}", dependencies=[Depends(check_auth)])
+async def update_game(model: LobbyModel, name: str = Path(default=..., regex=name_regex)):
+    if name not in state.games:
+        raise APIException(10)
+    pack_id, max_players, password = model.dict().values()
+    state.games[name].pack_id = pack_id
+    state.games[name].max_players = max_players
+    state.games[name].password = password
     return {"response": 1, "lobby_name": name}
 
 
 @router.post("/{name}/join")
 async def join_game(
-    name: str = Path(default=..., regex=r"[\w\-.]+"),
+    model: LobbyJoinModel,
+    name: str = Path(default=..., regex=name_regex),
     auth_data: typing.Dict[str, str] = Depends(check_token),
 ):
     uuid = auth_data["uuid"]
-    if state.online[uuid].lobby not in [None, name]:
-        raise APIException(12)
     if state.online[uuid].lobby == name:
         raise APIException(13)
+    if state.online[uuid].lobby is not None:
+        raise APIException(12)
     if name not in state.games:
         raise APIException(10)
-    await state.games[name].add_player(uuid)
-    state.online[uuid].lobby = name
-    return {"response": 1, "lobby_name": name}
-
-@router.delete("/{name}/leave")
-async def leave_game(
-    name: str = Path(default=..., regex=r"[\w\-.]+"),
-    auth_data: typing.Dict[str, str] = Depends(check_token),
-):
-    uuid = auth_data["uuid"]
-    if state.online[uuid].lobby is None:
-        raise APIException(14)
-    if state.online[uuid].lobby != name:
-        raise APIException(12)
-    await state.games[name].remove_player(uuid)
+    lobby = state.games[name]
+    if lobby.password != model.password:
+        raise APIException(15)
+    if lobby.max_players == len(lobby.players):
+        raise APIException(16)
+    await lobby.add_player(uuid)
     state.online[uuid].lobby = name
     return {"response": 1, "lobby_name": name}
 
 
 @router.post("/{name}/start")
 async def start_game(
-    name: str = Path(default=..., regex=r"[\w\-.]+"),
+    name: str = Path(default=..., regex=name_regex),
     auth_data: typing.Dict[str, str] = Depends(check_token),
 ):
     uuid = auth_data["uuid"]
     if state.online[uuid].lobby != name:
         raise APIException(12)
-    c = state.games[name].play()
+    lobby = state.games[name]
+    if not lobby.players or lobby.players[0] != uuid:
+        raise APIException(17)
+    c = lobby.play()
     return {"response": int(c)}
+
+
+@router.post("/{name}/pause")
+async def pause_game(
+    name: str = Path(default=..., regex=name_regex),
+    auth_data: typing.Dict[str, str] = Depends(check_token),
+):
+    uuid = auth_data["uuid"]
+    if state.online[uuid].lobby != name:
+        raise APIException(12)
+    c = state.games[name].pause()
+    return {"response": int(c)}
+
+
+@router.delete("/{name}/players/{uuid}")
+async def kick_player(
+    name: str = Path(default=..., regex=name_regex),
+    uuid: str = Path(default=...),
+    auth_data: typing.Dict[str, str] = Depends(check_token),
+):
+    client_uuid = auth_data["uuid"]
+    if name not in state.games:
+        raise APIException(10)
+    lobby = state.games[name]
+    if uuid == client_uuid:
+        await lobby.remove_player(uuid)
+        return {"response": 1}
+    if not lobby.players or lobby.players[0] != client_uuid:
+        raise APIException(8)
+    if uuid not in lobby.players:
+        raise APIException(18)
+    await lobby.remove_player(uuid)
+    return {"response": 1}
