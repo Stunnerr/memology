@@ -18,8 +18,8 @@ class API {
         return json
     }
 
-    static async logout(){
-        await fetch("/api/v0/auth/logout", {method: "DELETE"})
+    static async logout() {
+        await fetch("/api/v0/auth/logout", { method: "DELETE" })
     }
 
     static async getGames() {

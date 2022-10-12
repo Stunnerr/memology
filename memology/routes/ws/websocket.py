@@ -22,7 +22,13 @@ async def game_ws(
         return
     await websocket.accept()
     await websocket.send_json(
-        {"event": {"type": 0, "id": 0, "game_data": state.games[lobby_name].game.get_data(uuid)}}
+        {
+            "event": {
+                "type": 0,
+                "id": 0,
+                "game_data": state.games[lobby_name].game.get_data(uuid),
+            }
+        }
     )
     await state.games[lobby_name].broadcaster.add_socket(uuid, websocket)
     while True:
@@ -32,7 +38,7 @@ async def game_ws(
                 ans = json.loads(msg)
                 if "answer" not in ans.keys():
                     continue
-                if not all(k in ans['answer'].keys() for k in ["event_id", "card_id"]):
+                if not all(k in ans["answer"].keys() for k in ["event_id", "card_id"]):
                     continue
             except ValueError:
                 await websocket.send_text("_pong")
