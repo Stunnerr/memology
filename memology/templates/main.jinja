@@ -72,31 +72,47 @@
     </script>
 {% endblock head %}
 {% block header %}
-    <button x-data @click="logout()">Logout</button>
+    <div class="user">
+        <h4>{{ user.nickname }}</h4>
+        {% if user.auth %}
+            <a href="/settings">Настройки</a>
+        {% endif %}
+        <button class="red" x-data @click="logout()">Выйти</button>
+    </div>
 {% endblock header %}
 {% block body %}
-    <div class="list" id="games" x-data="gameListData" @refresh-list.window="$data.refresh()">
-        <button @click="$dispatch('refresh-list')" x-bind:disabled="canRefresh ? null : true">Refresh</button>
+    <div class="list"
+         id="games"
+         x-data="gameListData"
+         @refresh-list.window="$data.refresh()">
+        <button @click="$dispatch('refresh-list')"
+                x-bind:disabled="canRefresh ? null : true">Refresh</button>
         <ul>
             <template x-for="game in gameList">
                 <li x-text="game" @click="$dispatch('game-select', {name: game})"></li>
             </template>
         </ul>
         {% if user.auth %}
-        <form x-data="{ name: '' }" @submit.prevent="createGame($data.name);$data.name='';">
-            <input type="text" x-model="name"/>
-            <button type="submit">Create</button>
-        </form>
+            <form x-data="{ name: '' }"
+                  @submit.prevent="createGame($data.name);$data.name='';">
+                <input type="text" x-model="name"/>
+                <button type="submit">Create</button>
+            </form>
         {% endif %}
     </div>
-    <div x-cloak class="gameinfo" id="gameinfo" x-data="gameData" x-show="chosen" @game-select.window="setGame($event.detail.name)">
+    <div x-cloak
+         class="gameinfo"
+         id="gameinfo"
+         x-data="gameData"
+         x-show="chosen"
+         @game-select.window="setGame($event.detail.name)">
         <h3 x-text="name"></h3>
         <h4>Players:</h4>
         <ul>
             <template x-for="player in players">
                 <li>
-                <p x-text="player.name"/>
-                <p hidden x-text="player.uuid"/>
+                    <p x-text="player.name"/>
+                    <p hidden x-text="player.uuid"/>
                 </li>
             </template>
         </ul>
