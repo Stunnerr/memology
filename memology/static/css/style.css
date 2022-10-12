@@ -19,8 +19,28 @@ ul {
 }
 
 .header {
-    width: 100%;
+    margin: 10px;
+    width: calc(100% - 20px);
+    height: 40px;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    align-content: center;
+}
 
+.title {
+    align-self: center;
+    justify-self: center;
+}
+
+.user {
+    min-width: 10%;
+    display: inline-flex;
+    flex-direction: row;
+    align-self: center;
+    align-items: center;
+    justify-content: space-between;
 }
 
 .cards {
@@ -65,7 +85,7 @@ ul {
 
 .tab-btn {
     cursor: default;
-    background-color: #ddd;
+    --bg-color: #ddd;
     text-decoration: none;
     color: black;
     padding: 8px 0px;
@@ -74,7 +94,7 @@ ul {
 }
 
 .tab-btn:disabled {
-    background-color: #eee;
+    --bg-color: #eee;
 }
 
 input[type="text"],
@@ -116,13 +136,20 @@ input[type="password"]:focus-visible {
 }
 
 button {
+    --bg-color: #ddd;
     appearance: none;
     border: none;
     border-radius: 4px;
-    margin-top: 10px;
+    border-bottom: 2px solid var(--bg-color);
+    /* margin-top: 10px; */
     padding: 10px;
-    background-color: #ddd;
+    background-color: var(--bg-color);
     transition: filter 0.1s;
+}
+
+button.red {
+    color: white;
+    --bg-color: #d33;
 }
 
 button:not([disabled]):hover {
