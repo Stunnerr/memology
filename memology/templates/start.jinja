@@ -38,6 +38,7 @@
                 <input name="password" type="password" x-model="password" placeholder="пароль" />
                 <label id="anon-login" x-show="!password">Анонимный вход</label>
             </div>
+            <br>
             <button type="submit" @api-error.camel.window="">Войти</button>
         </form>
     </div>
@@ -47,6 +48,7 @@
             <input type="text" x-model="username" placeholder="юзернейм" pattern="[a-z\-_]{1,16}" required/>
             <input type="text" x-model="nickname" placeholder="ник" required />
             <input type="password" x-model="password" placeholder="пароль" required />
+            <br>
             <button type="submit" @api-error.camel.window="" @updateForm.window>Зарегистрироваться</button>
         </form>
     </div>
