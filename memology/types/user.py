@@ -12,7 +12,7 @@ class User:
 
     def __init__(self, username, nickname, auth) -> None:
         self.username = username
-        self.nickname = nickname
+        self._nickname = nickname
         self.auth = auth
 
     @property

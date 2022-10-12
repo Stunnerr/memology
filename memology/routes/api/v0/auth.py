@@ -34,13 +34,13 @@ async def login(login_data: LoginModel):
     if not password:
         return await create_token(uuid, username, False)
     cursor = await state.db.execute(
-        "SELECT uuid, pwdhash FROM users WHERE username=?", (username,)
+        "SELECT uuid, nickname, pwdhash FROM users WHERE username=?", (username,)
     )
     account = await cursor.fetchone()
-    if account is None or not bcrypt.verify(password, account[1]):
+    if account is None or not bcrypt.verify(password, account[2]):
         raise APIException(1)
-    uuid = account[0]
-    return await create_token(uuid, username, username, True)
+    uuid, nickname = account[:2]
+    return await create_token(uuid, username, nickname, True)
 
 
 @router.post("/register", dependencies=[Depends(check_no_token)])
