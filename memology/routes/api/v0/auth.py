@@ -14,8 +14,8 @@ from memology.main import state
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-async def create_token(uuid, username, auth):
-    state.online[uuid] = User(username, auth)
+async def create_token(uuid, username, nickname, auth):
+    state.online[uuid] = User(username, nickname, auth)
     ts = time()
     token = jwt.encode(
         {"uuid": uuid, "exp_ts": ts + 1209600, "auth": int(auth)},
@@ -40,7 +40,7 @@ async def login(login_data: LoginModel):
     if account is None or not bcrypt.verify(password, account[1]):
         raise APIException(1)
     uuid = account[0]
-    return await create_token(uuid, username, True)
+    return await create_token(uuid, username, username, True)
 
 
 @router.post("/register", dependencies=[Depends(check_no_token)])
@@ -62,7 +62,7 @@ async def register(register_data: RegisterModel):
     )
     await cursor.close()
     await state.db.commit()
-    return await create_token(uuid, username, True)
+    return await create_token(uuid, username, nickname, True)
 
 
 @router.delete("/logout")

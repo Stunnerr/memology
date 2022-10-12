@@ -10,8 +10,9 @@ class User:
     _nickname: str | None = None
     lobby: str | None = None
 
-    def __init__(self, username, auth) -> None:
+    def __init__(self, username, nickname, auth) -> None:
         self.username = username
+        self.nickname = nickname
         self.auth = auth
 
     @property
