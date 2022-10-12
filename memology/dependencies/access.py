@@ -9,7 +9,7 @@ from memology.main import state
 async def check_auth(
     token: str | None = Query(default=None), session: str | None = Cookie(default=None)
 ):
-    auth_data = check_token(token, session)
+    auth_data = await check_token(token, session)
     if auth_data["auth"] == 0:
         raise APIException(5)
     return auth_data
