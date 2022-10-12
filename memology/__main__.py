@@ -9,7 +9,7 @@ def init():
     Path("instance_data/memology.db").touch(exist_ok=True)
     con = sqlite3.connect("instance_data/memology.db")
     con.execute(
-        "CREATE TABLE IF NOT EXISTS users(uuid, username, nickname, role, pwdhash)"
+        "CREATE TABLE IF NOT EXISTS users(uuid, username, nickname, pwdhash, role)"
     )
     con.execute("CREATE TABLE IF NOT EXISTS packs(name, tags, author, desc)")
     con.commit()
