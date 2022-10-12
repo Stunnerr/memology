@@ -1,6 +1,5 @@
 from typing import List
 
-from fastapi import WebSocket
 from memology.types.pack import Card
 
 
