@@ -98,6 +98,7 @@ ul {
 }
 
 input[type="text"],
+input[type="number"],
 input[type="password"] {
     appearance: none;
     transition: background-color 0.1s;
@@ -110,12 +111,14 @@ input[type="password"] {
 }
 
 input[type="text"].error,
+input[type="number"].error,
 input[type="password"].error {
     border-color: #fdd;
     background-color: #fdd;
 }
 
 input[type="text"]:focus-visible,
+input[type="number"]:focus-visible,
 input[type="password"]:focus-visible {
     outline: none;
     background-color: #fff;
