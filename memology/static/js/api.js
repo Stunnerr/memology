@@ -34,14 +34,22 @@ class API {
         return json.game
     }
 
-    static async createGame(name) {
-        const res = await fetch("/api/v0/games/" + name, { method: "POST" })
+    static async createGame(name, pid, maxPlayers, password) {
+        const res = await fetch("/api/v0/games/" + name, {
+            headers: this.basicHeaders,
+            method: "POST",
+            body: JSON.stringify({ pack_id: pid, max_players: maxPlayers, password: password })
+        })
         const json = await res.json()
         return json
     }
 
-    static async joinGame(name) {
-        const res = await fetch(`/api/v0/games/${name}/join`, { method: "POST" })
+    static async joinGame(name, password) {
+        const res = await fetch(`/api/v0/games/${name}/join`, {
+            headers: this.basicHeaders,
+            method: "POST",
+            body: JSON.stringify({ password: password })
+        })
         const json = await res.json()
         return json
     }
