@@ -32,7 +32,7 @@ async def login(login_data: LoginModel):
     uuid = uuid4().hex
     username, password = login_data.username.lower(), login_data.password
     if not password:
-        return await create_token(uuid, username, False)
+        return await create_token(uuid, username, username, False)
     cursor = await state.db.execute(
         "SELECT uuid, nickname, pwdhash FROM users WHERE username=?", (username,)
     )
