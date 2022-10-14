@@ -36,7 +36,7 @@
     <div class="user">
         <h4>{{ user.nickname }}</h4>
         <a href="{{ url_for('settings_page') }}">Настройки</a>
-        <a href="/settings">Настройки</a>
+        <a href="{{ url_for('packs_page') }}">Управление паками</a>
         <button class="red" x-data @click="logout()">Выйти</button>
     </div>
 {% endblock header %}
@@ -55,6 +55,7 @@
         <br>
         <button type="submit">Сменить пароль</button>
     </form>
+    <h3>Смена никнейма</h3>
     <form class="flex-col"
           x-data="{ nickname: '' }"
           @submit.prevent="API.changeNickname(nickname)">
