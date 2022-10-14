@@ -3,6 +3,7 @@ from pydantic import BaseModel, Field, constr
 username_str = constr(strip_whitespace=True, regex=r"[a-zA-Z\-_]+", min_length=4, max_length=24)
 nickname_str = constr(strip_whitespace=True, min_length=4, max_length=32)
 
+
 class ChangePasswordModel(BaseModel):
     old_password: str
     new_password: str
