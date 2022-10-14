@@ -20,7 +20,7 @@ class User:
         return self._nickname or self.username
 
     @nickname.setter
-    def set_nickname(self, nickname):
+    def nickname(self, nickname):
         self._nickname = nickname
 
 
