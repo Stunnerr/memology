@@ -1,4 +1,5 @@
 import asyncio
+from copy import deepcopy
 import logging
 import traceback
 from typing import List
@@ -13,35 +14,38 @@ from memology.utils import load_pack
 class Game:
     players: List[str]
     broadcaster = WebSocketBroadcaster()
-    game: BaseGameMode
+    game: BaseGameMode = None
     game_task: asyncio.Task
     pack_id: int
     max_players: int
     password: str
 
-    def __init__(self, pack_id: int = 1, max_players: int = 6, password: str = None) -> None:
+    def __init__(self, max_players: int = 6, password: str = None) -> None:
         self.players = []
-        self.pack_id = pack_id
         self.max_players = max_players
+        self.password = password
+        self.game = GameMode(self.players, self.broadcaster)
 
     def to_dict(self):
         return {
             "players": self.players,
-            "mode": self.game.mode_name,
+            "mode": "classic",
             "state": self.state,
         }
+
+    async def set_pack(self, pack_id):
+        self.pack_id = pack_id
+        self.game.set_pack(deepcopy(await load_pack(pack_id)))
 
     async def add_player(self, uuid: str):
         self.players.append(uuid)
         await self.broadcaster.add_socket(uuid, None)
-        if self.game:
-            self.game.add_player(uuid)
+        self.game.add_player(uuid)
 
     async def remove_player(self, uuid: str):
         self.players.remove(uuid)
         self.broadcaster.sockets.pop(uuid)
-        if self.game:
-            self.game.remove_player(uuid)
+        self.game.remove_player(uuid)
 
     @property
     def state(self):
@@ -54,7 +58,6 @@ class Game:
             logging.exception(traceback.format_exc())
 
     async def play(self):
-        self.game = GameMode(self.players, self.broadcaster, await load_pack(self.pack_id))
         c = self.game.can_play()
         if c:
             self.game_task = asyncio.create_task(self.play_game())
