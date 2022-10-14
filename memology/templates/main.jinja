@@ -2,11 +2,6 @@
 {% block title -%}Главная{% endblock %}
 {% block head %}
     <script>
-    async function logout(){
-        await API.logout()
-        document.location.path = "/"
-        document.location.reload()
-    }
     async function getGame(name) {
         const game = await API.getGame(name)
         return {
@@ -16,14 +11,14 @@
             state: game.state,
         }
     }
-    async function joinGame(name) {
-        json = await API.joinGame(name)
+    async function joinGame(name, password) {
+        json = await API.joinGame(name, password)
         if (json.response == 1) {
             document.location.reload()
         }
     }
-    async function createGame(name) {
-        json = await API.createGame(name)
+    async function createGame(data) {
+        json = await API.createGame(data.name, data.pid, data.maxplayers, data.password)
         if (json.response == 1) {
             window.dispatchEvent(new CustomEvent("refresh-list"));
         }
@@ -54,6 +49,7 @@
                 name: "",
                 mode: "",
                 state: "",
+                password: "",
                 setGame(name) {
                     clearTimeout(this.timeout);
                     getGame(name).then((game) => {
@@ -74,9 +70,7 @@
 {% block header %}
     <div class="user">
         <h4>{{ user.nickname }}</h4>
-        {% if user.auth %}
-            <a href="/settings">Настройки</a>
-        {% endif %}
+        {% if user.auth %}<a href="{{ url_for('settings_page') }}">Настройки</a><a href="/settings">Настройки</a>{% endif %}
         <button class="red" x-data @click="logout()">Выйти</button>
     </div>
 {% endblock header %}
@@ -86,17 +80,22 @@
          x-data="gameListData"
          @refresh-list.window="$data.refresh()">
         <button @click="$dispatch('refresh-list')"
-                x-bind:disabled="canRefresh ? null : true">Refresh</button>
+                x-bind:disabled="canRefresh ? null : true">Обновить</button>
         <ul>
             <template x-for="game in gameList">
                 <li x-text="game" @click="$dispatch('game-select', {name: game})"></li>
             </template>
         </ul>
         {% if user.auth %}
-            <form x-data="{ name: '' }"
-                  @submit.prevent="createGame($data.name);$data.name='';">
-                <input type="text" x-model="name"/>
-                <button type="submit">Create</button>
+            <form class="flex-col"
+                  x-data="{name: '', pid: 1, maxplayers: 6, password: ''}"
+                  @submit.prevent="createGame($data);">
+                <input type="text" x-model="name" placeholder="Название"/>
+                <input type="number" x-model="pid"/>
+                <input type="number" x-model="maxplayers"/>
+                <input type="password" x-model="password"/>
+                <br>
+                <button type="submit">Создать лобби</button>
             </form>
         {% endif %}
     </div>
@@ -116,7 +115,7 @@
                 </li>
             </template>
         </ul>
+        <input type="password" x-model="password"/>
         <button @click="joinGame($data.name)">Join</button>
     </div>
-    <script></script>
 {% endblock body %}
