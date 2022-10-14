@@ -17,7 +17,7 @@ async def change_password(
     row = await state.db.execute_fetchall(
         "SELECT pwdhash FROM users WHERE uuid=?", [uuid]
     )
-    cur_password = row[0]
+    cur_password = row[0][0]
     if not bcrypt.verify(old_password, cur_password):
         raise APIException(30)
     if old_password == new_password:
@@ -33,6 +33,7 @@ async def change_nickname(
 ):
     uuid = auth_data["uuid"]
     new_nickname = nickname_model.nickname.strip()
+    state.online[uuid].nickname = new_nickname
     await state.db.execute("UPDATE users SET nickname=? WHERE uuid=?", [new_nickname, uuid])
     await state.db.commit()
     return {"response": 1}
