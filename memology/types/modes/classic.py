@@ -1,11 +1,10 @@
 import asyncio
-from datetime import datetime
 import logging
 from time import time
 from typing import List
 from memology.types.broadcaster import WebSocketBroadcaster
 from memology.types.modes._base import BaseGameMode
-from memology.types.pack import Card, Pack
+from memology.types.pack import Card
 from memology.types.states import GameState
 from memology.types.user import Player
 
@@ -18,10 +17,8 @@ class GameMode(BaseGameMode):
     event: asyncio.Event
     pause_time: int
 
-    def __init__(
-        self, players: List[str], broadcaster: WebSocketBroadcaster, pack: Pack
-    ) -> None:
-        super().__init__(players, broadcaster, pack)
+    def __init__(self, players: List[str], broadcaster: WebSocketBroadcaster) -> None:
+        super().__init__(players, broadcaster)
         self.timer_start = 0
         self.timer_time = 0
         self.current_meme = None
