@@ -78,4 +78,19 @@ class API {
         return json.user
     }
 
+    static async changePassword(oldpass, newpass) {
+        const res = await fetch("/api/v0/account/password", {
+            headers: this.basicHeaders,
+            method: "PUT",
+            body: JSON.stringify({ old_password: oldpass, new_password: newpass })
+        })
+    }
+
+    static async changeNickname(nickname) {
+        const res = await fetch("/api/v0/account/nickname", {
+            headers: this.basicHeaders,
+            method: "PUT",
+            body: JSON.stringify({ nickname: nickname })
+        })
+    }
 }
