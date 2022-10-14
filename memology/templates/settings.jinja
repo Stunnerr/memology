@@ -1,2 +1,65 @@
 {% extends "base.jinja" %}
-{% block title -%}Настройки{% endblock %}
+{% block title -%}
+    Настройки
+{% endblock title %}
+{% block head %}
+    <script>
+    document.addEventListener("alpine:init", () => {
+        Alpine.data("passwordData", () => {
+            return {
+                oldpass: "",
+                newpass: "",
+                newpass2: "",
+                changePassword() {
+                    if (this.newpass != this.newpass2) {
+                        this.$refs.confirm.setCustomValidity("Пароли не совпадают.")
+                        this.$refs.confirm.reportValidity()
+                    }
+                    else {
+                        this.$refs.confirm.setCustomValidity("")
+                        if (this.oldpass == this.newpass) {
+                            this.$refs.newpass.setCustomValidity("Новый пароль совпадает со старым.")
+                            this.$refs.newpass.reportValidity()
+                        }
+                        else {
+                            this.$refs.newpass.setCustomValidity("")
+                            API.changePassword(this.oldpass, this.newpass)
+                        }
+                    }
+                },
+            }
+        })
+    })
+    </script>
+{% endblock head %}
+{% block header %}
+    <div class="user">
+        <h4>{{ user.nickname }}</h4>
+        <a href="{{ url_for('settings_page') }}">Настройки</a>
+        <a href="/settings">Настройки</a>
+        <button class="red" x-data @click="logout()">Выйти</button>
+    </div>
+{% endblock header %}
+{% block body %}
+    <h3>Смена пароля</h3>
+    <form class="flex-col"
+          x-data="passwordData"
+          @submit.prevent="changePassword">
+        <input type="password" x-model="oldpass" required placeholder="старый пароль"/>
+        <input type="password" x-model="newpass" x-ref="newpass" required placeholder="новый пароль"/>
+        <input type="password"
+               required
+               x-ref="confirm"
+               x-model="newpass2"
+               placeholder="подтверждение пароля"/>
+        <br>
+        <button type="submit">Сменить пароль</button>
+    </form>
+    <form class="flex-col"
+          x-data="{ nickname: '' }"
+          @submit.prevent="API.changeNickname(nickname)">
+        <input type="text" x-model="nickname" required placeholder="ник"/>
+        <br>
+        <button type="submit">Сменить ник</button>
+    </form>
+{% endblock body %}
