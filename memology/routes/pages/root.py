@@ -53,3 +53,23 @@ async def settings_page(request: Request, session: str | None = Cookie(None)):
         res.delete_cookie("session")
         res.delete_cookie("token")
         return res
+
+@router.get("/packs", response_class=HTMLResponse)
+async def packs_page(request: Request, session: str | None = Cookie(None)):
+    try:
+        uuid, auth = (await check_token(session)).values()
+        user = state.online[uuid]
+        if not user.auth:
+            return RedirectResponse(request.base_url)
+        return templates.TemplateResponse(
+            "packs.jinja",
+            {
+                "request": request,
+                "user": user,
+            },
+        )
+    except APIException:
+        res = templates.TemplateResponse("start.jinja", {"request": request})
+        res.delete_cookie("session")
+        res.delete_cookie("token")
+        return res

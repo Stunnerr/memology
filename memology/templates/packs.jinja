@@ -1,0 +1,22 @@
+{% extends "base.jinja" %}
+{% block title -%}
+    Настройки
+{% endblock title %}
+{% block head %}
+    <script>
+    document.addEventListener("alpine:init", () => {
+        
+    })
+    </script>
+{% endblock head %}
+{% block header %}
+    <div class="user">
+        <h4>{{ user.nickname }}</h4>
+        <a href="{{ url_for('settings_page') }}">Настройки</a>
+        <a href="{{ url_for('packs_page') }}">Управление паками</a>
+        <button class="red" x-data @click="logout()">Выйти</button>
+    </div>
+{% endblock header %}
+{% block body %}
+
+{% endblock body %}
