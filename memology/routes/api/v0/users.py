@@ -1,5 +1,5 @@
 from typing import List
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 
 from memology.dependencies.access import check_token
@@ -15,10 +15,18 @@ class UsersModel(BaseModel):
     ids: List[str]
 
 
-@router.get("/")
-def get_all():
-    return {"users": dict([(uuid, user.nickname) for (uuid, user) in state.online.items()])}
+@router.get("/online")
+def get_all(real: bool = Query(False)):
+    return {"users": dict([(uuid, user.nickname) for (uuid, user) in state.online.items() if user.auth == bool(real)])}
 
 @router.post("/")
-def get_list(users: UsersModel):
-    return dict([(uuid, state.online[uuid].nickname) for uuid in users.ids])
+async def get_list(users: UsersModel):
+    ret = {}
+    for uuid in users.ids:
+        try:
+            ret[uuid] = state.online[uuid].nickname
+        except KeyError:
+            cursor = await state.db.execute("SELECT username, nickname FROM users WHERE uuid=?", [uuid])
+            row = await cursor.fetchone()
+            ret[uuid] = row[1] or row[0]
+    return ret
