@@ -144,15 +144,19 @@ button {
     border: none;
     border-radius: 4px;
     border-bottom: 2px solid var(--bg-color);
-    /* margin-top: 10px; */
     padding: 10px;
     background-color: var(--bg-color);
-    transition: filter 0.1s;
+    transition: all 0.1s;
 }
 
 button.red {
     color: white;
-    --bg-color: #d33;
+    --bg-color: #DD3333;
+}
+
+button.yellow {
+    color: black;
+    --bg-color: #FFEA00;
 }
 
 button:not([disabled]):hover {
