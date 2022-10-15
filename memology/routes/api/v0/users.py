@@ -11,13 +11,23 @@ router = APIRouter(
     dependencies=[Depends(check_token)],
 )
 
+
 class UsersModel(BaseModel):
     ids: List[str]
 
 
 @router.get("/online")
 def get_all(real: bool = Query(False)):
-    return {"users": dict([(uuid, user.nickname) for (uuid, user) in state.online.items() if user.auth == bool(real)])}
+    return {
+        "users": dict(
+            [
+                (uuid, user.nickname)
+                for (uuid, user) in state.online.items()
+                if user.auth == bool(real)
+            ]
+        )
+    }
+
 
 @router.post("/")
 async def get_list(users: UsersModel):
@@ -26,7 +36,10 @@ async def get_list(users: UsersModel):
         try:
             ret[uuid] = state.online[uuid].nickname
         except KeyError:
-            cursor = await state.db.execute("SELECT username, nickname FROM users WHERE uuid=?", [uuid])
+            cursor = await state.db.execute(
+                "SELECT username, nickname FROM users WHERE uuid=?", [uuid]
+            )
             row = await cursor.fetchone()
-            ret[uuid] = row[1] or row[0]
+            if not row:
+                ret[uuid] = row[1] or row[0]
     return ret
