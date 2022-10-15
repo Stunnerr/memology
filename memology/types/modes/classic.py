@@ -23,7 +23,7 @@ class GameMode(BaseGameMode):
         self.timer_time = 0
         self.current_meme = None
         self.pause_time = 0
-        self.event = asyncio.Event(loop=asyncio.get_event_loop())
+        self.event = asyncio.Event()
         self.event.set()
 
     def add_player(self, uuid):
@@ -38,7 +38,7 @@ class GameMode(BaseGameMode):
         else:
             player = [x for x in self.players if x.uuid == uuid][0]
             self.game_pack.cards1.extend(player.hand)
-            self.players.remove(player)
+        self.players.remove(player)
 
     def can_play(self):
         return bool(self.players) and bool(self.judge)
