@@ -1,4 +1,5 @@
 import json
+import os
 from time import time
 from fastapi import APIRouter, Depends, File, UploadFile
 from fastapi.responses import FileResponse, PlainTextResponse
@@ -15,15 +16,40 @@ from memology.types.exceptions import APIException
 router = APIRouter(prefix="/packs", tags=["packs"])
 
 
-@router.get("/", dependencies=[Depends(check_token)])
+@router.post("/", dependencies=[Depends(check_token)])
 async def search_packs(search: SearchModel):
-    pass
+    query, author, sort, offset, count = search.dict().values()
+    sort = search.sort
+    packs = await state.db.execute_fetchall(
+        f"SELECT oid, name, tags, author, desc FROM packs \
+            WHERE (author=:author OR :author='') \
+            AND (:query='' OR (name MATCH :query OR desc MATCH :query OR tags MATCH :query)) \
+            ORDER BY {sort.field.name} {sort.order.name} \
+            LIMIT :offset, :count",
+        dict(
+            query=query,
+            author=author,
+            offset=offset,
+            count=count,
+        ),
+    )
+    return [
+        dict(id=id, name=name, tags=tags, author=author, desc=desc)
+        for (id, name, tags, author, desc) in packs
+    ]
 
 
 @router.get("/{pid}", dependencies=[Depends(check_token)])
 async def get_pack(pid: int):
     pack = await load_pack(pid)
-    return {"name": pack.name, "cnt_1": len(pack.cards1), "cnt_2": len(pack.cards2)}
+    return {
+        "name": pack.name,
+        "tags": pack.tags,
+        "author": pack.author,
+        "description": pack.desc,
+        "cnt_1": len(pack.cards1),
+        "cnt_2": len(pack.cards2),
+    }
 
 
 @router.get("/{pid}/cards{c}/{cid}", dependencies=[Depends(check_token)])
@@ -32,19 +58,31 @@ async def get_card(pid: int, c: int, cid: int):
         raise HTTPException(404)
     pack = await load_pack(pid, state)
     cid -= 1
-    if c == 1:
+    if c:
+        return PlainTextResponse(pack.cards2[cid].text)
+    else:
         return FileResponse(
             f"instance_data/packs/{pid}/cards1/{pack.cards1[cid].path}",
             filename=f"pack{pid}_card1_{cid}",
         )
-    else:
-        return PlainTextResponse(pack.cards2[cid].text)
 
 
-@router.delete("/{pid}/cards{c}/{cid}")
+@router.delete("/{pid}/cards{c}/{cid}", dependencies=[Depends(check_auth)])
 async def delete_card(pid: int, c: int, cid: int):
     if c not in [1, 2]:
         raise HTTPException(404)
+    pack = await load_pack(pid, state)
+    cid -= 1
+    if c:
+        async with aiofiles.open(
+            f"instance_data/packs/{pid}/cards2.json", "r+"
+        ) as cards_json:
+            j: list = json.loads(await cards_json.readline())
+            j.remove(pack.cards2[cid].text)
+            await cards_json.write(json.dumps(j))
+    else:
+        os.remove(f"instance_data/packs/{pid}/cards1/{pack.cards1[cid].path}")
+        return {"response": 1}
 
 
 @router.post("/new")
@@ -52,10 +90,11 @@ async def create_pack(pack_data: PackModel, auth_data=Depends(check_auth)):
     uuid = auth_data["uuid"]
     pid = (
         await state.db.execute_insert(
-            "INSERT INTO packs(name, tags, author, desc) VALUES(?, ?, ?, ?)",
+            "INSERT INTO packs(name, tags, author, desc, games) VALUES(?, ?, ?, ?, 0)",
             [pack_data.name, json.dumps(pack_data.tags), uuid, pack_data.desc],
         )
     )[0]
+    await state.db.commit()
     return {"response": 1, "id": pid}
 
 
@@ -75,11 +114,14 @@ async def update_pack(pid: int, pack_data: PackModel, auth_data=Depends(check_au
         f"UPDATE INTO packs{fields} SET {values} WHERE oid=:pid",
         dict(name=name, tags=tags, desc=desc, pid=pid),
     )
+    await state.db.commit()
     return {"response": 1}
 
 
 @router.post("/{pid}/icon")
-async def set_icon(pid: int, file: UploadFile = File(...), auth_data=Depends(check_auth)):
+async def set_icon(
+    pid: int, file: UploadFile = File(...), auth_data=Depends(check_auth)
+):
     uuid = auth_data["uuid"]
     if file.content_type not in ("image/png", "image/jpeg"):
         raise APIException(20)
@@ -96,7 +138,9 @@ async def set_icon(pid: int, file: UploadFile = File(...), auth_data=Depends(che
 
 
 @router.post("/{pid}/cards1/add")
-async def add_card1(pid: int, file: UploadFile = File(...), auth_data=Depends(check_auth)):
+async def add_card1(
+    pid: int, file: UploadFile = File(...), auth_data=Depends(check_auth)
+):
     uuid = auth_data["uuid"]
     if file.content_type not in ("image/png", "image/jpeg"):
         raise APIException(20)
