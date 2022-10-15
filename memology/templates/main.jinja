@@ -95,7 +95,8 @@
                   @submit.prevent="createGame($data);">
                 <input type="text" x-model="name" placeholder="название"/>
                 <input type="number" x-model="pid" placeholder="пак"/>
-                <input type="number" x-model="maxplayers" placeholder="игроков"/>
+                <input type="range" x-model="maxplayers" name="maxplayers" min="2" max="20">
+                <label for="maxplayers" x-text="maxplayers + ' игроков'"></label>
                 <input type="password" x-model="password" placeholder="пароль"/>
                 <br>
                 <button type="submit">Создать лобби</button>
