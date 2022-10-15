@@ -4,6 +4,8 @@ from memology.main import state
 from memology.types.pack import Card, Pack
 from fastapi import status
 
+from memology.types.state import GlobalState
+
 error = {
     1: (status.HTTP_404_NOT_FOUND, "Invalid username or password"),
     2: (status.HTTP_401_UNAUTHORIZED, "No token provided"),
@@ -29,7 +31,7 @@ error = {
 }
 
 
-async def load_pack(pid: int, state):
+async def load_pack(pid: int, state: GlobalState):
     if pid in state.packs:
         return state.packs[pid]
     pack = await init_pack(pid)
