@@ -84,6 +84,8 @@ class API {
             method: "PUT",
             body: JSON.stringify({ old_password: oldpass, new_password: newpass })
         })
+        const json = await res.json()
+        return json
     }
 
     static async changeNickname(nickname) {
@@ -92,5 +94,57 @@ class API {
             method: "PUT",
             body: JSON.stringify({ nickname: nickname })
         })
+        const json = await res.json()
+        return json
+    }
+
+    static async getPacks(query="", author="", field="games", order=0, offset=0, count=10) {
+        const res = await fetch("/api/v0/packs/", {
+            headers: this.basicHeaders,
+            method: "POST",
+            body: JSON.stringify({
+                query: query,
+                author: author,
+                sort: {
+                    field: field,
+                    order: order,
+                },
+                offset: offset,
+                count: count,
+            })
+        });
+        return await res.json()
+    }
+
+    static async getPack(id) {
+        const res = await fetch("/api/v0/packs/" + id)
+        return res.json()
+    }
+
+    static async createPack(name, tags, desc) {
+        const res = await fetch("/api/v0/packs/new", {
+            headers: this.basicHeaders,
+            method: "POST",
+            body: JSON.stringify({
+                name: name,
+                tags: tags.split(","),
+                desc: desc,
+            })
+        })
+        const json = await res.json()
+        return json.id
+    }
+
+    static async updatePack(id, name, tags, desc) {
+        const res = await fetch("/api/v0/packs/" + id, {
+            headers: this.basicHeaders,
+            method: "POST",
+            body: JSON.stringify({
+                name: name,
+                tags: tags.split(","),
+                desc: desc,
+            })
+        })
+        return await res.json()
     }
 }
