@@ -1,3 +1,4 @@
+from enum import Enum
 from pydantic import BaseModel, Field, constr
 
 username_str = constr(strip_whitespace=True, regex=r"[a-zA-Z\-_]+", min_length=4, max_length=24)
@@ -13,13 +14,25 @@ class ChangeNicknameModel(BaseModel):
     nickname: nickname_str
 
 
+class SortField(Enum):
+    name = "name"
+    desc = "desc"
+    games = "games"
+
+
+class SortOrder(Enum):
+    ASC = 1
+    DESC = 0
+
+
 class Sort(BaseModel):
-    order: str = Field("name")
-    direction: int = Field(0, ge=0, le=1)
+    field: SortField = Field("games")
+    order: SortOrder = Field(0)
 
 
 class SearchModel(BaseModel):
-    query: str | None = Field(max_length=24)
+    query: str = Field("", max_length=24)
+    author: str = Field("")
     sort: Sort
     offset: int = 0
     count: int = Field(10, gt=0, le=100)
