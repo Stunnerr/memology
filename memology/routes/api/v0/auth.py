@@ -15,7 +15,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 async def create_token(uuid, username, nickname, auth):
-    state.online[uuid] = User(username, nickname, auth)
+    state.online[uuid] = User(uuid, username, nickname, auth)
     ts = time()
     token = jwt.encode(
         {"uuid": uuid, "exp_ts": ts + 1209600, "auth": int(auth)},
