@@ -27,7 +27,7 @@ error = {
     18: (status.HTTP_409_CONFLICT, "Game already started"),
     20: (status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "Invalid file type provided"),
     30: (status.HTTP_400_BAD_REQUEST, "Passwords do not match"),
-    31: (status.HTTP_400_BAD_REQUEST, "New password is equal to old password")
+    31: (status.HTTP_409_CONFLICT, "New password is equal to old password"),
 }
 
 
@@ -44,7 +44,11 @@ async def init_pack(pid: int):
     cards1 = []
     cards2 = []
     id = 0
-    name, tags, author, desc = (await state.db.execute_fetchall("SELECT name, tags, author, desc FROM packs WHERE oid=?", [pid]))[0]
+    name, tags, author, desc = (
+        await state.db.execute_fetchall(
+            "SELECT name, tags, author, desc FROM packs WHERE oid=?", [pid]
+        )
+    )[0]
     for x in Path(f"instance_data/packs/{pid}/cards1").iterdir():
         cards1.append(Card(id=(id := id + 1), path=x.absolute(), ext=x.suffix))
     id = 0
