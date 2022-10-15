@@ -24,7 +24,7 @@ app.include_router(websocket.router)
 
 
 @app.exception_handler(APIException)
-async def exc_handler(request: Request, exc: APIException):
+async def apiexc_handler(request: Request, exc: APIException):
     err = utils.get_error(exc.error_id)
     return JSONResponse(
         status_code=err[0],
@@ -33,7 +33,7 @@ async def exc_handler(request: Request, exc: APIException):
 
 
 @app.exception_handler(RequestValidationError)
-async def exc_handler(request: Request, exc: RequestValidationError):
+async def pydantic_handler(request: Request, exc: RequestValidationError):
     return JSONResponse(
         status_code=422,
         content={"error": exc.errors()[0]},
@@ -53,4 +53,5 @@ async def startup():
 
 @app.on_event("shutdown")
 async def shutdown():
+    await state.db.commit()
     await state.db.close()
