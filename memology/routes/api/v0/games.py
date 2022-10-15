@@ -43,7 +43,7 @@ async def create_game(model: LobbyModel, name: str = Path(default=..., regex=nam
         raise APIException(11)
     pack_id, max_players, password = model.dict().values()
     lobby = state.games[name] = Game(max_players, password)
-    await lobby.set_pack(pack_id)
+    await lobby.set_pack(pack_id, state)
     return {"response": 1, "lobby_name": name}
 
 
@@ -55,7 +55,7 @@ async def update_game(model: LobbyModel, name: str = Path(default=..., regex=nam
     if lobby.state != GameState.STATE_NOT_STARTED:
         raise APIException(18)
     pack_id, max_players, password = model.dict().values()
-    await lobby.set_pack(pack_id)
+    await lobby.set_pack(pack_id, state)
     lobby.max_players = max_players
     lobby.password = password
     return {"response": 1, "lobby_name": name}
