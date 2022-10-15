@@ -4,9 +4,63 @@
 {% endblock title %}
 {% block head %}
     <script>
-    document.addEventListener("alpine:init", () => {
-        
-    })
+        const uuid = "{{ user.uuid }}";
+        var packs = []
+        document.addEventListener("alpine:init", () => {
+            Alpine.data("packListData", (() => {return {
+                canRefresh: true,
+                packs: [],
+                refresh() {
+                    this.canRefresh = false
+                    setTimeout(() => {this.canRefresh = true}, 1000)
+                    API.getPacks("", uuid).then((p) => {packs = this.packs = p})
+                },}
+            }))
+            Alpine.data("creatorData", (() => {return {
+                show: false,
+                name: "",
+                tags: "",
+                desc: "",
+                create() {
+                    API.createPack(this.name, this.tags, this.desc).then((id) => {
+                        window.dispatchEvent("refresh-list", {});
+                        window.dispatchEvent("select-pack", {id: id});
+                    });
+                },}
+            }))
+            Alpine.data("packData", (() => { return{
+                id: -1,
+                show: false,
+                name: "",
+                tags: "",
+                desc: "",
+                cards1: [],
+                cards2: [],
+                async setPack(pid) {
+                    this.id = pid;
+                    var res = await API.getPack(id);
+                    if ('error' in res) {
+
+                    }
+                    else {
+                        this.show = true;
+                        this.name = res.name;
+                        this.tags = res.tags.join();
+                        this.desc = res.desc;
+                        for (let i = 0; i < res.cnt_2; i++) {
+                            this.cards2.append({url: `/api/v0/packs/${this.id}/cards1/${i+1}`})
+                        }
+                        for (let i = 0; i < res.cnt_2; i++) {
+                            res = await fetch(`/api/v0/packs/${this.id}/cards2/${i+1}`)
+                            this.cards2.append({text: await res.text()})
+                        }
+                    }
+                },
+                update() {
+                    API.updatePack(author=uuid).then(() => window.dispatchEvent("refresh-list", {}));
+                },
+            }}))
+        })
     </script>
 {% endblock head %}
 {% block header %}
@@ -18,5 +72,63 @@
     </div>
 {% endblock header %}
 {% block body %}
-
-{% endblock body %}
+    <div class="list"
+         id="packs"
+         x-data="packListData"
+         @refresh-list.window="$data.refresh()">
+        <button @click="$dispatch('refresh-list')"
+                x-bind:disabled="canRefresh ? null : true">Обновить</button>
+        <button @click="$dispatch('creator-toggle')">Создать</button>
+        <ul>
+            <template x-for="pack in packs">
+                <li @click="$dispatch('select-pack', {id: pack.id})">
+                    <div class="pack">
+                        <h4 x-text="pack.name"></h4>
+                        <p x-text="pack.desc"></p>
+                        <p x-text="pack.tags"></p>
+                        <p x-text="pack.games"></p>
+                    </div>
+                </li>
+            </template>
+        </ul>
+    </div>
+    <div x-cloak
+         x-data="creatorData"
+         x-show="show"
+         @submit.prevent="$data.create()"
+         @creator-toggle.window="$data.show=!$data.show">
+        <form>
+            <input type="text" x-model="name" placeholder="Название"/>
+            <input type="text" x-model="tags"/>
+            <textarea x-model="desc" cols="30" rows="10"></textarea>
+            <button type="submit">Создать</button>
+        </form>
+    </div>
+    <div x-cloak
+         x-data="packData"
+         x-show="show"
+         @submit.prevent="$data.update()"
+         @select-pack.window="setPack($event.details.id)">
+        <form>
+            <input type="text" x-model="name"/>
+            <input type="text" x-model="tags"/>
+            <textarea x-model="desc" cols="30" rows="10"></textarea>
+            <button type="submit">Обновить</button>
+            <h3>Карточки</h3>
+            <ul>
+                <template x-for="card in cards1">
+                    <li>
+                        <img :src="card.url">
+                    </li>
+                </template>
+            </ul>
+            <ul>
+                <template x-for="card in cards2">
+                    <li>
+                        <p x-text="card.text">
+                        </li>
+                    </template>
+                </ul>
+            </form>
+        </div>
+    {% endblock body %}
