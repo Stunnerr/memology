@@ -26,8 +26,8 @@ class SortOrder(Enum):
 
 
 class Sort(BaseModel):
-    field: SortField = Field("games")
-    order: SortOrder = Field(0)
+    field: SortField = Field(SortField.games)
+    order: SortOrder = Field(SortOrder.DESC)
 
 
 class SearchModel(BaseModel):
@@ -40,13 +40,13 @@ class SearchModel(BaseModel):
 
 class PackModel(BaseModel):
     name: str = Field(min_length=4, max_length=64)
-    tags: list | None
+    tags: list[str] | None
     desc: str | None = Field(max_length=1024)
 
 
 class LobbyModel(BaseModel):
     pack_id: int = Field(1, gt=0)
-    max_players: int = Field(6, gt=0, le=20)
+    max_players: int = Field(6, gt=2, le=20)
     password: str | None = Field(max_length=16)
 
 
