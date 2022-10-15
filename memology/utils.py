@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 from memology.main import state
+from memology.types.exceptions import APIException
 from memology.types.pack import Card, Pack
 from fastapi import status
 
@@ -25,6 +26,7 @@ error = {
     16: (status.HTTP_403_FORBIDDEN, "Lobby is full"),
     17: (status.HTTP_403_FORBIDDEN, "You are not admin"),
     18: (status.HTTP_409_CONFLICT, "Game already started"),
+    19: (status.HTTP_409_CONFLICT, "Invalid pack id"),
     20: (status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "Invalid file type provided"),
     30: (status.HTTP_400_BAD_REQUEST, "Passwords do not match"),
     31: (status.HTTP_409_CONFLICT, "New password is equal to old password"),
@@ -44,11 +46,14 @@ async def init_pack(pid: int):
     cards1 = []
     cards2 = []
     id = 0
-    name, tags, author, desc = (
-        await state.db.execute_fetchall(
-            "SELECT name, tags, author, desc FROM packs WHERE oid=?", [pid]
-        )
-    )[0]
+    try:
+        name, tags, author, desc = (
+            await state.db.execute_fetchall(
+                "SELECT name, tags, author, desc FROM packs WHERE oid=?", [pid]
+            )
+        )[0]
+    except IndexError:
+        raise APIException(19)
     for x in Path(f"instance_data/packs/{pid}/cards1").iterdir():
         cards1.append(Card(id=(id := id + 1), path=x.absolute(), ext=x.suffix))
     id = 0
