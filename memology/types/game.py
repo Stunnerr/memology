@@ -33,9 +33,9 @@ class Game:
             "state": self.state,
         }
 
-    async def set_pack(self, pack_id, state):
-        self.pack_id = pack_id
-        self.game.set_pack(deepcopy(await load_pack(pack_id, state)))
+    async def set_pack(self, pack):
+        self.pack_id = pack.id
+        self.game.set_pack(deepcopy(pack))
 
     async def add_player(self, uuid: str):
         self.players.append(uuid)

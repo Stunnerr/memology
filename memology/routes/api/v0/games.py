@@ -9,6 +9,7 @@ from memology.dependencies.access import check_token, check_auth
 from memology.main import state
 from memology.types.models import LobbyJoinModel, LobbyModel
 from memology.types.states import GameState
+from memology.utils import load_pack
 
 name_regex = r"[\w\-. ]+"
 
@@ -42,8 +43,12 @@ async def create_game(model: LobbyModel, name: str = Path(default=..., regex=nam
     if name in state.games:
         raise APIException(11)
     pack_id, max_players, password = model.dict().values()
+    try:
+        pack = await load_pack(pack_id, state)
+    except:
+        raise APIException(19)
     lobby = state.games[name] = Game(max_players, password)
-    await lobby.set_pack(pack_id, state)
+    await lobby.set_pack(pack)
     return {"response": 1, "lobby_name": name}
 
 
@@ -55,7 +60,11 @@ async def update_game(model: LobbyModel, name: str = Path(default=..., regex=nam
     if lobby.state != GameState.STATE_NOT_STARTED:
         raise APIException(18)
     pack_id, max_players, password = model.dict().values()
-    await lobby.set_pack(pack_id, state)
+    try:
+        pack = await load_pack(pack_id, state)
+    except:
+        raise APIException(19)
+    await lobby.set_pack(pack)
     lobby.max_players = max_players
     lobby.password = password
     return {"response": 1, "lobby_name": name}
