@@ -42,20 +42,17 @@ async def load_pack(pid: int, state: GlobalState):
 
 
 async def init_pack(pid: int):
-    cards2_json = json.load(open(f"instance_data/packs/{pid}/cards2.json", "r"))
     cards1 = []
     cards2 = []
     id = 0
-    try:
-        name, tags, author, desc = (
-            await state.db.execute_fetchall(
-                "SELECT name, tags, author, desc FROM packs WHERE oid=?", [pid]
-            )
-        )[0]
-    except IndexError:
-        raise APIException(19)
+    name, tags, author, desc = (
+        await state.db.execute_fetchall(
+            "SELECT name, tags, author, desc FROM packs WHERE oid=?", [pid]
+        )
+    )[0]
     for x in Path(f"instance_data/packs/{pid}/cards1").iterdir():
         cards1.append(Card(id=(id := id + 1), path=x.absolute(), ext=x.suffix))
+    cards2_json = json.load(open(f"instance_data/packs/{pid}/cards2.json", "r"))
     id = 0
     for x in cards2_json:
         cards2.append(Card(id=(id := id + 1), text=x))
