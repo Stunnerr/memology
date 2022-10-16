@@ -10,6 +10,7 @@ from hashlib import sha256
 from memology.dependencies.access import check_token, check_auth
 from memology.main import state
 from memology.types.models import PackModel, SearchModel
+from memology.types.pack import Card
 from memology.utils import load_pack
 from memology.types.exceptions import APIException
 
@@ -41,7 +42,10 @@ async def search_packs(search: SearchModel):
 
 @router.get("/{pid}", dependencies=[Depends(check_token)])
 async def get_pack(pid: int):
-    pack = await load_pack(pid)
+    try:
+        pack = await load_pack(pid, state)
+    except:
+        raise APIException(19)
     return {
         "name": pack.name,
         "tags": pack.tags,
@@ -56,13 +60,16 @@ async def get_pack(pid: int):
 async def get_card(pid: int, c: int, cid: int):
     if c not in [1, 2]:
         raise HTTPException(404)
-    pack = await load_pack(pid, state)
+    try:
+        pack = await load_pack(pid, state)
+    except:
+        raise APIException(19)
     cid -= 1
     if c:
         return PlainTextResponse(pack.cards2[cid].text)
     else:
         return FileResponse(
-            f"instance_data/packs/{pid}/cards1/{pack.cards1[cid].path}",
+            pack.cards1[cid].path,
             filename=f"pack{pid}_card1_{cid}",
         )
 
@@ -71,7 +78,10 @@ async def get_card(pid: int, c: int, cid: int):
 async def delete_card(pid: int, c: int, cid: int):
     if c not in [1, 2]:
         raise HTTPException(404)
-    pack = await load_pack(pid, state)
+    try:
+        pack = await load_pack(pid, state)
+    except:
+        raise APIException(19)
     cid -= 1
     if c:
         async with aiofiles.open(
@@ -81,7 +91,7 @@ async def delete_card(pid: int, c: int, cid: int):
             j.remove(pack.cards2[cid].text)
             await cards_json.write(json.dumps(j))
     else:
-        os.remove(f"instance_data/packs/{pid}/cards1/{pack.cards1[cid].path}")
+        os.remove(pack.cards1[cid].path)
         return {"response": 1}
 
 
@@ -101,7 +111,10 @@ async def create_pack(pack_data: PackModel, auth_data=Depends(check_auth)):
 @router.put("/{pid}")
 async def update_pack(pid: int, pack_data: PackModel, auth_data=Depends(check_auth)):
     uuid = auth_data["uuid"]
-    pack = await load_pack(pid)
+    try:
+        pack = await load_pack(pid, state)
+    except:
+        raise APIException(19)
     if pack.author != uuid:
         raise APIException(8)
     pack_dict = pack_data.dict()
@@ -117,6 +130,26 @@ async def update_pack(pid: int, pack_data: PackModel, auth_data=Depends(check_au
     await state.db.commit()
     return {"response": 1}
 
+@router.get("/{pid}/icon")
+async def get_icon(pid: int):
+    logo_jpg = f"instance_data/packs/{pid}/logo.jpg"
+    logo_png = f"instance_data/packs/{pid}/logo.png"
+    logo_default = f"instance_data/default.jpg"
+    if os.path.exists(logo_jpg):
+        return FileResponse(
+            logo_jpg,
+            filename=f"logo{pid}.jpg",
+        )
+    elif os.path.exists(logo_png):
+        return FileResponse(
+            logo_png,
+            filename=f"logo{pid}.png",
+        )
+    return FileResponse(
+        logo_default,
+        filename=f"logo{pid}.jpg",
+    )
+
 
 @router.post("/{pid}/icon")
 async def set_icon(
@@ -125,7 +158,10 @@ async def set_icon(
     uuid = auth_data["uuid"]
     if file.content_type not in ("image/png", "image/jpeg"):
         raise APIException(20)
-    pack = await load_pack(pid)
+    try:
+        pack = await load_pack(pid, state)
+    except:
+        raise APIException(19)
     if pack.author != uuid:
         raise APIException(8)
     ext = file.filename.split(".")[-1]  # file extension
@@ -144,22 +180,30 @@ async def add_card1(
     uuid = auth_data["uuid"]
     if file.content_type not in ("image/png", "image/jpeg"):
         raise APIException(20)
-    pack = await load_pack(pid)
+    try:
+        pack = await load_pack(pid, state)
+    except:
+        raise APIException(19)
     if pack.author != uuid:
         raise APIException(8)
     ext = file.filename.split(".")[-1]  # file extension
+    name = f"instance_data/packs/{pid}/cards1/{sha256(time()).hexdigest[:16]}.{ext}"
     async with aiofiles.open(
-        f"instance_data/packs/{pid}/cards1/{sha256(time()).hexdigest[:16]}.{ext}", "w"
+        name, "w"
     ) as saved_file:
         while content := await file.read(4096):
             await saved_file.write(content)
+    pack.cards1.append(Card(id=len(pack.cards1),path=name,ext=ext))
     return {"response": 1}
 
 
 @router.post("/{pid}/cards2/add")
 async def add_card2(pid: int, card: str, auth_data=Depends(check_auth)):
     uuid = auth_data["uuid"]
-    pack = await load_pack(pid)
+    try:
+        pack = await load_pack(pid, state)
+    except:
+        raise APIException(19)
     if pack.author != uuid:
         raise APIException(8)
     async with aiofiles.open(
