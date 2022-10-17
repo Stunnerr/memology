@@ -47,11 +47,11 @@ class PackModel(BaseModel):
 class LobbyModel(BaseModel):
     pack_id: int = Field(1, gt=0)
     max_players: int = Field(6, gt=2, le=20)
-    password: str | None = Field(max_length=16)
+    password: str = Field("", max_length=16)
 
 
 class LobbyJoinModel(BaseModel):
-    password: str | None = Field(max_length=16)
+    password: str = Field("", max_length=16)
 
 
 class LoginModel(BaseModel):
