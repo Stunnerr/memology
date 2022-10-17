@@ -16,23 +16,33 @@
             {% endif %}
             β Мемология
         </title>
+        <style>
+            [x-cloak] {
+                display: none;
+                visibility: hidden;
+                opacity: 0;
+            }
+        </style>
         {% block head %}
         {% endblock head %}
     </head>
     <body>
-        <header>
-            <div class="header" x-data="">
-                <h2 class="title">
-                    {{ self.title() }}
-                    {% if self.title() %}
-                        |
-                    {% endif %}
-                    <a href="/">β Мемология</a>
-                </h2>
-                {% block header %}
-                {% endblock header %}
-            </div>
-        </header>
+        {% if user %}
+            <header>
+                <div class="header" x-data="">
+                    <h2 class="title">
+                        {{ self.title() }}
+                        {% if self.title() %}
+                            |
+                        {% endif %}
+                        <a href="/">β Мемология</a>
+                    </h2>
+                    {% block header %}
+                    {% endblock header %}
+                </div>
+            </header>
+        {% else %}
+        {% endif %}
         {% block body %}
         {% endblock body %}
     </body>
