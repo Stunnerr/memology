@@ -54,6 +54,7 @@ async def settings_page(request: Request, session: str | None = Cookie(None)):
         res.delete_cookie("token")
         return res
 
+
 @router.get("/packs", response_class=HTMLResponse)
 async def packs_page(request: Request, session: str | None = Cookie(None)):
     try:
