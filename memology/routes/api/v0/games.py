@@ -84,7 +84,7 @@ async def join_game(
     if name not in state.games:
         raise APIException(10)
     lobby = state.games[name]
-    if lobby.password != model.password:
+    if lobby.password != model.password or not lobby.password:
         raise APIException(15)
     if lobby.max_players == len(lobby.players):
         raise APIException(16)
