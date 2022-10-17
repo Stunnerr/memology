@@ -51,12 +51,12 @@ async def init_pack(pid: int):
         )
     )[0]
     for x in Path(f"instance_data/packs/{pid}/cards1").iterdir():
-        cards1.append(Card(id=(id := id + 1), path=x.absolute(), ext=x.suffix))
+        cards1.append(Card(id=(id := id + 1), path=str(x.absolute()), ext=x.suffix))
     cards2_json = json.load(open(f"instance_data/packs/{pid}/cards2.json", "r"))
     id = 0
     for x in cards2_json:
         cards2.append(Card(id=(id := id + 1), text=x))
-    return Pack(name, tags, author, desc, cards1, cards2)
+    return Pack(id, name, tags, author, desc, cards1, cards2)
 
 
 def get_error(error_code):

@@ -28,7 +28,8 @@ class Pack:
     cards1: List[Card]
     cards2: List[Card]
 
-    def __init__(self, name, tags, author, desc, cards1, cards2):
+    def __init__(self, id, name, tags, author, desc, cards1, cards2):
+        self.id = id
         self.name = name
         self.tags = tags
         self.author = author
