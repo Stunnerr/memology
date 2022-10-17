@@ -4,10 +4,6 @@
     box-sizing: border-box;
 }
 
-[x-cloak] {
-    display: none;
-}
-
 html,
 body {
     margin: 0;
@@ -35,12 +31,13 @@ ul {
 }
 
 .user {
-    min-width: 10%;
     display: inline-flex;
     flex-direction: row;
     align-self: center;
+    justify-self: flex-end;
     align-items: center;
-    justify-content: space-between;
+    column-gap: 1em;
+    word-wrap: none;
 }
 
 .cards {
@@ -60,13 +57,23 @@ ul {
     padding: 0px 40px;
 }
 
+.center {
+    display: flex;
+    flex-direction: column;
+    width: 100vw;
+    height: 90vh;
+    align-content: center;
+    align-items: center;
+    justify-content: center;
+}
+
 .tab-wrapper {
     background-color: #eee;
     border-radius: 10px;
     padding-bottom: 20px;
     justify-self: center;
     align-self: center;
-    max-width: 20vw;
+    width: 25rem;
     box-shadow: 2px 2px 10px 0px #ccc;
 }
 
@@ -91,6 +98,7 @@ ul {
     padding: 8px 0px;
     margin-top: 0px;
     width: 50%;
+    height: 40px;
 }
 
 .tab-btn:disabled {
@@ -124,8 +132,12 @@ input[type="password"]:focus-visible {
     background-color: #fff;
 }
 
+::-moz-placeholder {
+    color: #666;
+}
+
 ::placeholder {
-    color: #444;
+    color: #666;
 }
 
 .flex-col {
@@ -147,6 +159,10 @@ button {
     padding: 10px;
     background-color: var(--bg-color);
     transition: all 0.1s;
+}
+
+button.login {
+    margin-top: 20px;
 }
 
 button.red {
