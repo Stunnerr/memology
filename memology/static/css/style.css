@@ -53,6 +53,12 @@ ul {
     justify-content: space-between center;
 }
 
+.pack-grid {
+    display: grid;
+    grid-gap: 10px;
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+}
+
 .blur {
     filter: blur(4px);
 }
@@ -112,6 +118,7 @@ ul {
 }
 
 input[type="text"],
+input[type="search"],
 input[type="number"],
 input[type="password"] {
     appearance: none;
@@ -133,12 +140,14 @@ input[type="password"].error {
 
 input[type="text"]:hover,
 input[type="number"]:hover,
+input[type="search"]:hover,
 input[type="password"]:hover {
     outline: none;
     background-color: #eee;
 }
 
 input[type="text"]:focus-visible,
+input[type="search"]:focus-visible,
 input[type="number"]:focus-visible,
 input[type="password"]:focus-visible {
     outline: none;
@@ -157,11 +166,17 @@ input[type="password"]:focus-visible {
     display: flex;
     flex-direction: row;
     gap: 20px;
+    width: 100%;
 }
 
 .flex-col {
     display: flex;
     flex-direction: column;
+}
+
+.search {
+    display: flex;
+    gap: 10px;
 }
 
 #anon-login {
