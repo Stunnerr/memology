@@ -2,103 +2,125 @@
 {% block title -%}Главная{% endblock %}
 {% block head %}
     <script>
-    async function getGame(name) {
-        const game = await API.getGame(name)
-        return {
-            name: game.name,
-            players: game.players,
-            mode: game.mode,
-            state: game.state,
-        }
-    }
-    async function joinGame(name, password) {
-        json = await API.joinGame(name, password)
-        if (json.response == 1) {
-            document.location.reload()
-        }
-    }
-    async function createGame(data) {
-        json = await API.createGame(data.name, data.pid, data.maxplayers, data.password)
-        if (json.response == 1) {
-            window.dispatchEvent(new CustomEvent("refresh-list"));
-        }
-    }
-    document.addEventListener("alpine:init", () => {
-        Alpine.data("gameListData", () => {
+        async function getGame(name) {
+            const game = await API.getGame(name)
             return {
-                gameList: [],
-                chosen: '',
-                canRefresh: true,
-                init() {
-                    API.getGames().then((games) => {this.gameList = games})
-                    this.interval = setInterval(() => {API.getGames().then((games) => {this.gameList = games})}, 5000)
-                },
-                refresh() {
-                    this.canRefresh = false
-                    setTimeout(() => {this.canRefresh = true}, 1000)
-                    clearInterval(this.interval)
-                    API.getGames().then((games) => {this.gameList = games})
-                },
-                
+                name: game.name,
+                players: game.players,
+                mode: game.mode,
+                state: game.state,
             }
-        })
-        Alpine.data("packSelectData", () => {
-            return {
-                show: false,
-                packsView: [],
-                packs: [],
-                count: 10,
-                offset: 0,
-                query: "",
-                toggle() {
-                    if (this.show) {
-                        this.show = false;
-                        this.packs = this.packsView;
-                        this.packsView = [];
-                    }
-                    else {
-                        if (this.packs.length) {
-                            this.packsView = this.packs;
-                            this.packs = [];
-                        }
-                        else {
-                            setTimeout(this.search(), 200);
-                        }
-                        this.show = true;
-                    }
-                },
-                async search() {
-
-                },
-                loadMore() {
-
+        }
+        async function joinGame(name, password) {
+            json = await API.joinGame(name, password)
+            if (json.response == 1) {
+                document.location.reload()
+            }
+        }
+        async function createGame(data) {
+            json = await API.createGame(data.name, data.pid, data.maxplayers, data.password)
+            if (json.response == 1) {
+                window.dispatchEvent(new CustomEvent("refresh-list"));
+            }
+        }
+        document.addEventListener("alpine:init", () => {
+            Alpine.data("gameListData", () => {
+                return {
+                    gameList: [],
+                    chosen: '',
+                    canRefresh: true,
+                    init() {
+                        API.getGames().then((games) => {
+                            this.gameList = games
+                        })
+                        this.interval = setInterval(() => {
+                            API.getGames().then((games) => {
+                                this.gameList = games
+                            })
+                        }, 5000)
+                    },
+                    refresh() {
+                        this.canRefresh = false
+                        setTimeout(() => {
+                            this.canRefresh = true
+                        }, 1000)
+                        clearInterval(this.interval)
+                        API.getGames().then((games) => {
+                            this.gameList = games
+                        })
+                    },
+        
                 }
-            }
-        })
-        Alpine.data("gameData", () => {
-            return {
-                chosen: false,
-                timeout: 0,
-                players: [],
-                name: "",
-                mode: "",
-                state: "",
-                password: "",
-                setGame(name) {
-                    clearTimeout(this.timeout);
-                    getGame(name).then((game) => {
-                        this.chosen = true;
-                        this.players = game.players;
-                        this.name = game.name;
-                        this.mode = game.mode;
-                        this.state = game.state;
-                    })
-                    this.timeout = setTimeout(()=>{this.setGame(name)}, 2000);
+            })
+            Alpine.data("createData", () => {
+                return {
+                    show: false,
+                    name: '',
+                    pid: 0,
+                    packname: '',
+                    maxplayers: 6,
+                    password: '',
+                    canCreate() {
+                        return this.pid > 0 && this.name.length > 0;
+                    }
                 }
-            }
+            })
+            Alpine.data("packSelectData", () => {
+                return {
+                    show: false,
+                    packsView: [],
+                    packs: [],
+                    count: 10,
+                    offset: 0,
+                    query: "",
+                    toggle() {
+                        if (this.show) {
+                            this.show = false;
+                            this.packs = this.packsView;
+                            this.packsView = [];
+                        } else {
+                            if (this.packs.length) {
+                                this.packsView = this.packs;
+                                this.packs = [];
+                            } else {
+                                setTimeout(this.search(), 200);
+                            }
+                            this.show = true;
+                        }
+                    },
+                    async search() {
+        
+                    },
+                    loadMore() {
+        
+                    }
+                }
+            })
+            Alpine.data("gameData", () => {
+                return {
+                    chosen: false,
+                    timeout: 0,
+                    players: [],
+                    name: "",
+                    mode: "",
+                    state: "",
+                    password: "",
+                    setGame(name) {
+                        clearTimeout(this.timeout);
+                        getGame(name).then((game) => {
+                            this.chosen = true;
+                            this.players = game.players;
+                            this.name = game.name;
+                            this.mode = game.mode;
+                            this.state = game.state;
+                        })
+                        this.timeout = setTimeout(() => {
+                            this.setGame(name)
+                        }, 2000);
+                    }
+                }
+            })
         })
-    })
-
     </script>
 {% endblock head %}
 {% block header %}
@@ -117,9 +139,10 @@
              id="games"
              x-data="gameListData"
              @refresh-list.window="$data.refresh()">
-            <button @click="$dispatch('refresh-list')"
+            <button type="button"
+                    @click="$dispatch('refresh-list')"
                     x-bind:disabled="canRefresh ? null : true">Обновить</button>
-            <button @click="$dispatch('create-toggle')">Создать</button>
+            <button type="button" @click="$dispatch('create-toggle')">Создать</button>
             <ul>
                 <template x-for="game in gameList">
                     <li x-text="game"
@@ -153,17 +176,18 @@
                 <div>
                     <form class="flex-col"
                           x-cloak
-                          x-data="{show: false, name: '', pid: 1, maxplayers: 6, password: ''}"
+                          x-data="createData"
                           x-show="show"
+                          @choose-pack.window="packname=$event.detail.name; pid=$event.detail.id"
                           @create-toggle.window="show=!show"
                           @submit.prevent="createGame($data);">
                         <input type="text" x-model="name" placeholder="название"/>
-                        <button @click="$dispatch('pack-select')">Выберите пак</button>
+                        <button type="button" @click="$dispatch('pack-select')">Выберите пак</button>
                         <input type="hidden" name="pid" x-model="pid">
                         <input type="range" x-model="maxplayers" name="maxplayers" min="2" max="20">
                         <label for="maxplayers" x-text="maxplayers + ' игроков'"></label>
                         <input type="password" x-model="password" placeholder="пароль"/>
-                        <button type="submit" disabled>Создать лобби</button>
+                        <button type="submit" :disabled="canCreate() ? null : true">Создать лобби</button>
                     </form>
                 </div>
             {% endif %}
@@ -174,22 +198,32 @@
                  x-show="show"
                  x-cloak>
                 <div>
-                    <form>
+                    <form class="search">
                         <input type="search" x-model="query"/>
-                        <select name="sortby">
-                            <option value="games" selected>
-                                Кол-во игр
-                            </option>
-                            <option value="name">
-                                Название
-                            </option>
-                            <option value="desc">
-                                Описание
-                            </option>
-                        </select>
+                        <div class="flex-col">
+                            <select name="sortby">
+                                <option value="games" selected>
+                                    Кол-во игр
+                                </option>
+                                <option value="name">
+                                    Название
+                                </option>
+                                <option value="desc">
+                                    Описание
+                                </option>
+                            </select>
+                            <select name="order">
+                                <option value="asc">
+                                    По возрастанию
+                                </option>
+                                <option value="desc" selected>
+                                    По убыванию
+                                </option>
+                            </select>
+                        </div>
                     </form>
                 </div>
-                <div></div>
+                <div class="pack-grid"></div>
             </div>
         {% endif %}
     </div>
