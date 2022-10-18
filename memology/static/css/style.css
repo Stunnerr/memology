@@ -54,7 +54,7 @@ ul {
 .auth-form {
     display: flex;
     flex-direction: column;
-    padding: 0px 40px;
+    padding: 20px 40px 0 40px;
 }
 
 .center {
@@ -112,7 +112,7 @@ input[type="password"] {
     transition: background-color 0.1s;
     border: none;
     background-color: #ddd;
-    margin-top: 10px;
+    margin-bottom: 10px;
     padding: 10px;
     border-bottom: 2px solid #ddd;
     border-radius: 4px;
@@ -123,6 +123,13 @@ input[type="number"].error,
 input[type="password"].error {
     border-color: #fdd;
     background-color: #fdd;
+}
+
+input[type="text"]:hover,
+input[type="number"]:hover,
+input[type="password"]:hover {
+    outline: none;
+    background-color: #eee;
 }
 
 input[type="text"]:focus-visible,
@@ -140,6 +147,12 @@ input[type="password"]:focus-visible {
     color: #666;
 }
 
+.columns {
+    display: flex;
+    flex-direction: row;
+    gap: 20px;
+}
+
 .flex-col {
     display: flex;
     flex-direction: column;
@@ -148,6 +161,8 @@ input[type="password"]:focus-visible {
 #anon-login {
     color: #222;
     font-size: 0.8em;
+    margin-top: -10px;
+    cursor: help;
 }
 
 button {
@@ -176,12 +191,12 @@ button.yellow {
 }
 
 button:not([disabled]):hover {
-    filter: contrast(110%);
+    filter: contrast(90%);
 }
 
 button:focus-visible,
 button:not([disabled]):active {
-    filter: contrast(95%);
+    filter: contrast(80%);
 }
 
 *:focus,
