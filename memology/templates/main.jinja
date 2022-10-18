@@ -27,6 +27,7 @@
         Alpine.data("gameListData", () => {
             return {
                 gameList: [],
+                chosen: '',
                 canRefresh: true,
                 init() {
                     API.getGames().then((games) => {this.gameList = games})
@@ -78,48 +79,58 @@
     </div>
 {% endblock header %}
 {% block body %}
-    <div class="list"
-         id="games"
-         x-data="gameListData"
-         @refresh-list.window="$data.refresh()">
-        <button @click="$dispatch('refresh-list')"
-                x-bind:disabled="canRefresh ? null : true">Обновить</button>
-        <ul>
-            <template x-for="game in gameList">
-                <li x-text="game" @click="$dispatch('game-select', {name: game})"></li>
-            </template>
-        </ul>
-        {% if user.auth %}
-            <form class="flex-col"
-                  x-data="{name: '', pid: 1, maxplayers: 6, password: ''}"
-                  @submit.prevent="createGame($data);">
-                <input type="text" x-model="name" placeholder="название"/>
-                <input type="number" x-model="pid" placeholder="пак"/>
-                <input type="range" x-model="maxplayers" name="maxplayers" min="2" max="20">
-                <label for="maxplayers" x-text="maxplayers + ' игроков'"></label>
+    <div class="columns">
+        <div class="list"
+             id="games"
+             x-data="gameListData"
+             @refresh-list.window="$data.refresh()">
+            <button @click="$dispatch('refresh-list')"
+                    x-bind:disabled="canRefresh ? null : true">Обновить</button>
+            <button @click="$dispatch('create-toggle')">Создать</button>
+            <ul>
+                <template x-for="game in gameList">
+                    <li x-text="game" :class="$data.chosen==game ? 'chosen' : ''" @click="$data.chosen=game; $dispatch('game-select', {name: game})"></li>
+                </template>
+            </ul>
+        </div>
+        <div class="flex-col">
+            <div x-cloak
+                 class="gameinfo"
+                 id="gameinfo"
+                 x-data="gameData"
+                 x-show="chosen"
+                 @game-select.window="setGame($event.detail.name)">
+                <h3 x-text="name"></h3>
+                <h4>Игроки:</h4>
+                <ul>
+                    <template x-for="player in players">
+                        <li>
+                            <p x-text="player.name"/>
+                            <p hidden x-text="player.uuid"/>
+                        </li>
+                    </template>
+                </ul>
                 <input type="password" x-model="password" placeholder="пароль"/>
-                <br>
-                <button type="submit">Создать лобби</button>
-            </form>
-        {% endif %}
-    </div>
-    <div x-cloak
-         class="gameinfo"
-         id="gameinfo"
-         x-data="gameData"
-         x-show="chosen"
-         @game-select.window="setGame($event.detail.name)">
-        <h3 x-text="name"></h3>
-        <h4>Players:</h4>
-        <ul>
-            <template x-for="player in players">
-                <li>
-                    <p x-text="player.name"/>
-                    <p hidden x-text="player.uuid"/>
-                </li>
-            </template>
-        </ul>
-        <input type="password" x-model="password"/>
-        <button @click="joinGame($data.name)">Join</button>
+                <button @click="joinGame($data.name)">Войти</button>
+            </div>
+            {% if user.auth %}
+                <div>
+                    <form class="flex-col"
+                          x-cloak
+                          x-data="{show: false, name: '', pid: 1, maxplayers: 6, password: ''}"
+                          x-show="show"
+                          @create-toggle.window="show=!show"
+                          @submit.prevent="createGame($data);">
+                        <input type="text" x-model="name" placeholder="название"/>
+                        <input type="number" x-model="pid" placeholder="пак"/>
+                        <input type="range" x-model="maxplayers" name="maxplayers" min="2" max="20">
+                        <label for="maxplayers" x-text="maxplayers + ' игроков'"></label>
+                        <input type="password" x-model="password" placeholder="пароль"/>
+                        <br>
+                        <button type="submit">Создать лобби</button>
+                    </form>
+                </div>
+            {% endif %}
+        </div>
     </div>
 {% endblock body %}

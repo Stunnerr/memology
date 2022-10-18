@@ -12,6 +12,8 @@ body {
 
 ul {
     list-style-type: none;
+    margin: 0;
+    padding: 0;
 }
 
 .header {
@@ -38,6 +40,10 @@ ul {
     align-items: center;
     column-gap: 1em;
     word-wrap: none;
+}
+
+.chosen {
+    background-color: #eee;
 }
 
 .cards {
