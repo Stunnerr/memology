@@ -24,65 +24,66 @@
     </script>
 {% endblock head %}
 {% block body -%}
-    <div class="tab-wrapper" x-data="{ tab: 'auth' }" x-cloak>
-        <nav>
-            <button class="tab-btn"
-                    href="#"
-                    @click.prevent="tab = 'auth'"
-                    :disabled="tab == 'auth'">Вход</button>
-            <button class="tab-btn"
-                    href="#"
-                    @click.prevent="tab = 'reg'"
-                    :disabled="tab == 'reg'">Регистрация</button>
-        </nav>
-        <div class="tab" x-show="tab === 'auth'">
-            <form class="auth-form"
-                  action="/"
-                  method="post"
-                  x-data="{username: '', password: ''}"
-                  @submit.prevent="login($data.username, $data.password)">
-                <input type="text"
-                       x-model="username"
-                       placeholder="юзернейм"
-                       pattern="[a-z\-_]{4,24}"
-                       required/>
-                <div class="flex-col">
-                    <input name="password"
-                           type="password"
-                           x-model="password"
-                           placeholder="пароль"/>
-                    <label id="anon-login" x-show="!password">Анонимный вход</label>
-                </div>
-                <br>
-                <button type="submit" @api-error.camel.window="">Войти</button>
-            </form>
-        </div>
-        <div class="tab" x-show="tab === 'reg'">
-            <form class="auth-form"
-                  action="/"
-                  method="post"
-                  x-data="{username:'', nickname:'', password:''}"
-                  @submit.prevent="register($data.username, $data.nickname, $data.password)">
-                <input type="text"
-                       x-model="username"
-                       placeholder="юзернейм"
-                       pattern="[a-z\-_]{4,24}"
-                       required/>
-                <input type="text"
-                       x-model="nickname"
-                       placeholder="ник"
-                       pattern=".{4,32}"
-                       required/>
-                <input type="password" x-model="password" placeholder="пароль" required />
-                <br>
-                <button type="submit" @api-error.camel.window="" @updateForm.window>Зарегистрироваться</button>
-            </form>
-        </div>
-        <div class="auth-error"
-             x-data="{ error: '' }"
-             x-show="!!error"
-             @api-error.camel.window="">
-            <p x-text="error"></p>
+    <div class="center">
+        <h1>Мемология</h1>
+        <div class="tab-wrapper" x-data="{ tab: 'auth' }">
+            <nav>
+                <button class="tab-btn"
+                        href="#"
+                        @click.prevent="tab = 'auth'"
+                        :disabled="tab == 'auth'">Вход</button>
+                <button class="tab-btn"
+                        href="#"
+                        @click.prevent="tab = 'reg'"
+                        :disabled="tab == 'reg'">Регистрация</button>
+            </nav>
+            <div class="tab" x-show="tab === 'auth'">
+                <form class="auth-form"
+                      action="/"
+                      method="post"
+                      x-data="{username: '', password: ''}"
+                      @submit.prevent="login($data.username, $data.password)">
+                    <input type="text"
+                           x-model="username"
+                           placeholder="юзернейм"
+                           pattern="[a-z\-_]{4,24}"
+                           required/>
+                    <div class="flex-col">
+                        <input name="password"
+                               type="password"
+                               x-model="password"
+                               placeholder="пароль"/>
+                        <label id="anon-login" x-show="!password" title="Вход без регистрации. В таком режиме можно только присоединяться к существующим играм.">Анонимный вход</label>
+                    </div>
+                    <button class="login" type="submit" @api-error.camel.window="">Войти</button>
+                </form>
+            </div>
+            <div class="tab" x-show="tab === 'reg'" x-cloak>
+                <form class="auth-form"
+                      action="/"
+                      method="post"
+                      x-data="{username:'', nickname:'', password:''}"
+                      @submit.prevent="register($data.username, $data.nickname, $data.password)">
+                    <input type="text"
+                           x-model="username"
+                           placeholder="юзернейм"
+                           pattern="[a-z\-_]{4,24}"
+                           required/>
+                    <input type="text"
+                           x-model="nickname"
+                           placeholder="ник"
+                           pattern=".{4,32}"
+                           required/>
+                    <input type="password" x-model="password" placeholder="пароль" required />
+                    <button class="login" type="submit" @api-error.camel.window="" @updateForm.window>Зарегистрироваться</button>
+                </form>
+            </div>
+            <div class="auth-error"
+                 x-data="{ error: '' }"
+                 x-show="!!error"
+                 @api-error.camel.window="">
+                <p x-text="error"></p>
+            </div>
         </div>
     </div>
 {% endblock body %}
