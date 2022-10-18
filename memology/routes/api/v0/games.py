@@ -118,7 +118,7 @@ async def pause_game(
     uuid = auth_data["uuid"]
     if state.online[uuid].lobby != name:
         raise APIException(12)
-    c = state.games[name].pause()
+    c = await state.games[name].pause()
     return {"response": int(c)}
 
 
