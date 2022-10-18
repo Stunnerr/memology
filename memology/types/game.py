@@ -63,8 +63,8 @@ class Game:
             self.game_task = asyncio.create_task(self.play_game())
         return c
 
-    def pause(self):
+    async def pause(self):
         if self.state != GameState.STATE_NOT_STARTED:
-            self.game.pause()
+            await self.game.pause()
             return True
         return False
