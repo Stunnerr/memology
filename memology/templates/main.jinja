@@ -42,6 +42,39 @@
                 
             }
         })
+        Alpine.data("packSelectData", () => {
+            return {
+                show: false,
+                packsView: [],
+                packs: [],
+                count: 10,
+                offset: 0,
+                query: "",
+                toggle() {
+                    if (this.show) {
+                        this.show = false;
+                        this.packs = this.packsView;
+                        this.packsView = [];
+                    }
+                    else {
+                        if (this.packs.length) {
+                            this.packsView = this.packs;
+                            this.packs = [];
+                        }
+                        else {
+                            setTimeout(this.search(), 200);
+                        }
+                        this.show = true;
+                    }
+                },
+                async search() {
+
+                },
+                loadMore() {
+
+                }
+            }
+        })
         Alpine.data("gameData", () => {
             return {
                 chosen: false,
@@ -65,7 +98,7 @@
             }
         })
     })
-    
+
     </script>
 {% endblock head %}
 {% block header %}
@@ -89,7 +122,10 @@
             <button @click="$dispatch('create-toggle')">Создать</button>
             <ul>
                 <template x-for="game in gameList">
-                    <li x-text="game" :class="$data.chosen==game ? 'chosen' : ''" @click="$data.chosen=game; $dispatch('game-select', {name: game})"></li>
+                    <li x-text="game"
+                        :class="$data.chosen==game ? 'chosen' : ''"
+                        @click="$data.chosen=game; $dispatch('game-select', {name: game})">
+                    </li>
                 </template>
             </ul>
         </div>
@@ -122,15 +158,39 @@
                           @create-toggle.window="show=!show"
                           @submit.prevent="createGame($data);">
                         <input type="text" x-model="name" placeholder="название"/>
-                        <input type="number" x-model="pid" placeholder="пак"/>
+                        <button @click="$dispatch('pack-select')">Выберите пак</button>
+                        <input type="hidden" name="pid" x-model="pid">
                         <input type="range" x-model="maxplayers" name="maxplayers" min="2" max="20">
                         <label for="maxplayers" x-text="maxplayers + ' игроков'"></label>
                         <input type="password" x-model="password" placeholder="пароль"/>
-                        <br>
-                        <button type="submit">Создать лобби</button>
+                        <button type="submit" disabled>Создать лобби</button>
                     </form>
                 </div>
             {% endif %}
         </div>
+        {% if user.auth %}
+            <div x-data="packSelectData"
+                 @pack-select.window="$data.toggle()"
+                 x-show="show"
+                 x-cloak>
+                <div>
+                    <form>
+                        <input type="search" x-model="query"/>
+                        <select name="sortby">
+                            <option value="games" selected>
+                                Кол-во игр
+                            </option>
+                            <option value="name">
+                                Название
+                            </option>
+                            <option value="desc">
+                                Описание
+                            </option>
+                        </select>
+                    </form>
+                </div>
+                <div></div>
+            </div>
+        {% endif %}
     </div>
 {% endblock body %}
