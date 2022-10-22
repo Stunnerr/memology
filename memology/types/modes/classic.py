@@ -97,7 +97,6 @@ class GameMode(BaseGameMode):
     async def play(self):
         # Start the game
         await self.update_state(GameState.STATE_STARTED)
-        # stupid check, will be removed
         if len(self.players) * 3 - len(self.game_pack.cards2) > 2:
             raise ValueError("Too many players")
         # give everybody cards
