@@ -20,7 +20,7 @@ app = FastAPI(debug=True)
 app.mount("/static", StaticFiles(directory="memology/static"), name="static")
 app.include_router(pages.router)
 app.include_router(api_v0.router, prefix="/api")
-app.include_router(websocket.router)
+app.include_router(websocket.router, prefix="/ws")
 
 
 @app.exception_handler(APIException)
