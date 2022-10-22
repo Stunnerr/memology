@@ -1,5 +1,6 @@
 import json
 import os
+from pathlib import Path
 from time import time
 from fastapi import APIRouter, Depends, File, UploadFile
 from fastapi.responses import FileResponse, PlainTextResponse
@@ -64,13 +65,15 @@ async def get_card(pid: int, c: int, cid: int):
         pack = await load_pack(pid, state)
     except:
         raise APIException(19)
+    c -= 1
     cid -= 1
     if c:
         return PlainTextResponse(pack.cards2[cid].text)
     else:
         return FileResponse(
             pack.cards1[cid].path,
-            filename=f"pack{pid}_card1_{cid}",
+            headers={"Content-Disposition": "inline"},
+            filename=f"pack{pid}_card1_{cid}{pack.cards1[cid].ext}",
         )
 
 
@@ -89,6 +92,7 @@ async def delete_card(pid: int, c: int, cid: int):
         ) as cards_json:
             j: list = json.loads(await cards_json.readline())
             j.remove(pack.cards2[cid].text)
+            await cards_json.seek(0)
             await cards_json.write(json.dumps(j))
     else:
         os.remove(pack.cards1[cid].path)
@@ -104,6 +108,8 @@ async def create_pack(pack_data: PackModel, auth_data=Depends(check_auth)):
             [pack_data.name, json.dumps(pack_data.tags), uuid, pack_data.desc],
         )
     )[0]
+    os.makedirs(f"instance_data/packs/{pid}/cards1")
+    Path(f"instance_data/packs/{pid}/cards2.json").write_text("[]")
     await state.db.commit()
     return {"response": 1, "id": pid}
 
@@ -129,6 +135,7 @@ async def update_pack(pid: int, pack_data: PackModel, auth_data=Depends(check_au
     )
     await state.db.commit()
     return {"response": 1}
+
 
 @router.get("/{pid}/icon")
 async def get_icon(pid: int):
@@ -165,6 +172,9 @@ async def set_icon(
     if pack.author != uuid:
         raise APIException(8)
     ext = file.filename.split(".")[-1]  # file extension
+    ext = "jpg" if ext == "jpeg" else ext
+    Path(f"instance_data/packs/{pid}/logo.png").unlink(True)
+    Path(f"instance_data/packs/{pid}/logo.jpg").unlink(True)
     async with aiofiles.open(
         f"instance_data/packs/{pid}/logo.{ext}", "w"
     ) as saved_file:
@@ -187,13 +197,11 @@ async def add_card1(
     if pack.author != uuid:
         raise APIException(8)
     ext = file.filename.split(".")[-1]  # file extension
-    name = f"instance_data/packs/{pid}/cards1/{sha256(time()).hexdigest[:16]}.{ext}"
-    async with aiofiles.open(
-        name, "w"
-    ) as saved_file:
+    name = f"instance_data/packs/{pid}/cards1/{sha256(str(time()).encode()).hexdigest()[:16]}.{ext}"
+    async with aiofiles.open(name, "wb") as saved_file:
         while content := await file.read(4096):
             await saved_file.write(content)
-    pack.cards1.append(Card(id=len(pack.cards1),path=name,ext=ext))
+    pack.cards1.append(Card(id=len(pack.cards1), path=name, ext=ext))
     return {"response": 1}
 
 
@@ -211,5 +219,6 @@ async def add_card2(pid: int, card: str, auth_data=Depends(check_auth)):
     ) as cards_json:
         j = json.loads(await cards_json.readline())
         j.append(card)
+        await cards_json.seek(0)
         await cards_json.write(json.dumps(j))
     return {"response": 1}
