@@ -56,7 +56,7 @@ async def init_pack(pid: int):
     id = 0
     for x in cards2_json:
         cards2.append(Card(id=(id := id + 1), text=x))
-    return Pack(id, name, tags, author, desc, cards1, cards2)
+    return Pack(pid, name, tags, author, desc, cards1, cards2)
 
 
 def get_error(error_code):
