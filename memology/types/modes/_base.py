@@ -20,6 +20,7 @@ class BaseGameMode(ABC):
     ) -> None:
         self.broadcaster = broadcaster
         self.state = GameState.STATE_NOT_STARTED
+        self.prev_state = GameState.STATE_NOT_STARTED
         self.players = [Player(x) for x in players]
 
     def set_pack(self, pack):
