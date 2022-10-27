@@ -30,6 +30,7 @@ class Game:
         return {
             "players": self.players,
             "mode": "classic",
+            "pack_id": self.pack_id,
             "state": self.state,
         }
 
