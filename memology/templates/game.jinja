@@ -3,8 +3,8 @@
 {% block head %}
     <script>
     var ws;
-    lobby_name = "{{ user.lobby }}"
-    
+    const lobby_name = "{{ user.lobby }}"
+    var pack_id = {{ game.pack_id }}
     document.addEventListener("alpine:init", () => {
         Alpine.data("gameData", () => {
             return {
@@ -88,7 +88,7 @@
             <div class="cards">
                 <template x-for="card in memes">
                     <div class="card">
-                        <img :src="card.url" alt="card"/>
+                        <img :src="`{{ url_for('main_page') }}api/v0/packs/${pack_id}/cards1/${card.id}`"/>
                     </div>
                 </template>
             </div>
