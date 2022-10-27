@@ -62,6 +62,10 @@
                     password: '',
                     canCreate() {
                         return this.pid > 0 && this.name.length > 0;
+                    },
+                    maxPlayers() {
+                        let cnt = this.maxplayers;
+                        let s = `${cnt} игроков`;
                     }
                 }
             })
@@ -185,7 +189,7 @@
                         <button type="button" @click="$dispatch('pack-select')">Выберите пак</button>
                         <input type="hidden" name="pid" x-model="pid">
                         <input type="range" x-model="maxplayers" name="maxplayers" min="2" max="20">
-                        <label for="maxplayers" x-text="maxplayers + ' игроков'"></label>
+                        <label for="maxplayers" x-text="`${maxplayers} игроков`"></label>
                         <input type="password" x-model="password" placeholder="пароль"/>
                         <button type="submit" :disabled="canCreate() ? null : true">Создать лобби</button>
                     </form>
