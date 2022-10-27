@@ -93,7 +93,7 @@
                         }
                     },
                     async search() {
-        
+                        
                     },
                     loadMore() {
         
@@ -157,6 +157,25 @@
             </ul>
         </div>
         <div class="flex-col">
+            {% if user.auth %}
+                <div>
+                    <form class="flex-col"
+                          x-cloak
+                          x-data="createData"
+                          x-show="show"
+                          @choose-pack.window="packname=$event.detail.name; pid=$event.detail.id"
+                          @create-toggle.window="show=!show;"
+                          @submit.prevent="createGame($data);">
+                        <input type="text" x-model="name" placeholder="название"/>
+                        <button type="button" @click="$dispatch('pack-select')">Выберите пак</button>
+                        <input type="hidden" name="pid" x-model="pid">
+                        <input type="range" x-model="maxplayers" name="maxplayers" min="2" max="20">
+                        <label for="maxplayers" x-text="`${maxplayers} игроков`"></label>
+                        <input type="password" x-model="password" placeholder="пароль"/>
+                        <button type="submit" :disabled="canCreate() ? null : true">Создать лобби</button>
+                    </form>
+                </div>
+            {% endif %}
             <div x-cloak
                  class="gameinfo"
                  id="gameinfo"
@@ -176,34 +195,16 @@
                 <input type="password" x-model="password" placeholder="пароль"/>
                 <button @click="joinGame($data.name)">Войти</button>
             </div>
-            {% if user.auth %}
-                <div>
-                    <form class="flex-col"
-                          x-cloak
-                          x-data="createData"
-                          x-show="show"
-                          @choose-pack.window="packname=$event.detail.name; pid=$event.detail.id"
-                          @create-toggle.window="show=!show"
-                          @submit.prevent="createGame($data);">
-                        <input type="text" x-model="name" placeholder="название"/>
-                        <button type="button" @click="$dispatch('pack-select')">Выберите пак</button>
-                        <input type="hidden" name="pid" x-model="pid">
-                        <input type="range" x-model="maxplayers" name="maxplayers" min="2" max="20">
-                        <label for="maxplayers" x-text="`${maxplayers} игроков`"></label>
-                        <input type="password" x-model="password" placeholder="пароль"/>
-                        <button type="submit" :disabled="canCreate() ? null : true">Создать лобби</button>
-                    </form>
-                </div>
-            {% endif %}
         </div>
         {% if user.auth %}
             <div x-data="packSelectData"
-                 @pack-select.window="$data.toggle()"
+                 @create-toggle.window="if (show) toggle()"
+                 @pack-select.window="toggle()"
                  x-show="show"
                  x-cloak>
                 <div>
-                    <form class="search">
-                        <input type="search" x-model="query"/>
+                    <form class="search-form">
+                        <input @input.debounce="search" type="search" x-model="query"/>
                         <div class="flex-col">
                             <select name="sortby">
                                 <option value="games" selected>
