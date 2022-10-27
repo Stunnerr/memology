@@ -120,6 +120,7 @@ ul {
 input[type="text"],
 input[type="search"],
 input[type="number"],
+input[type="search"],
 input[type="password"] {
     appearance: none;
     transition: background-color 0.1s;
@@ -132,6 +133,7 @@ input[type="password"] {
 }
 
 input[type="text"].error,
+input[type="search"].error,
 input[type="number"].error,
 input[type="password"].error {
     border-color: #fdd;
@@ -139,6 +141,7 @@ input[type="password"].error {
 }
 
 input[type="text"]:hover,
+input[type="search"]:hover,
 input[type="number"]:hover,
 input[type="search"]:hover,
 input[type="password"]:hover {
