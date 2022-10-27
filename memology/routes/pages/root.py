@@ -24,7 +24,7 @@ async def main_page(request: Request, session: str | None = Cookie(None)):
             {
                 "request": request,
                 "user": user,
-                "game": state.games[user.lobby].to_dict(),
+                "game": state.games[user.lobby],
             },
         )
     except APIException:
