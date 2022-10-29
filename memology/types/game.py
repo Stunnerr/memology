@@ -40,13 +40,13 @@ class Game:
 
     async def add_player(self, uuid: str):
         self.players.append(uuid)
+        await self.game.add_player(uuid)
         await self.broadcaster.add_socket(uuid, None)
-        self.game.add_player(uuid)
 
     async def remove_player(self, uuid: str):
         self.players.remove(uuid)
         self.broadcaster.sockets.pop(uuid)
-        self.game.remove_player(uuid)
+        await self.game.remove_player(uuid)
 
     @property
     def state(self):
