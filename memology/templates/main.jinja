@@ -77,6 +77,8 @@
                     count: 10,
                     offset: 0,
                     query: "",
+                    order: true,
+                    field: "games",
                     toggle() {
                         if (this.show) {
                             this.show = false;
@@ -93,7 +95,7 @@
                         }
                     },
                     async search() {
-                        
+        
                     },
                     loadMore() {
         
@@ -159,7 +161,7 @@
         <div class="flex-col">
             {% if user.auth %}
                 <div>
-                    <form class="flex-col"
+                    <form class="flex-col flex-gap"
                           x-cloak
                           x-data="createData"
                           x-show="show"
@@ -168,9 +170,9 @@
                           @submit.prevent="createGame($data);">
                         <input type="text" x-model="name" placeholder="название"/>
                         <button type="button" @click="$dispatch('pack-select')">Выберите пак</button>
-                        <input type="hidden" name="pid" x-model="pid">
-                        <input type="range" x-model="maxplayers" name="maxplayers" min="2" max="20">
-                        <label for="maxplayers" x-text="`${maxplayers} игроков`"></label>
+                        <input type="hidden" name="pid" x-model="pid"/>
+                        <input type="range" x-model="maxplayers" name="maxplayers" min="2" max="20"/>
+                        <label for="maxplayers" x-text="`Игроков: ${maxplayers}`"></label>
                         <input type="password" x-model="password" placeholder="пароль"/>
                         <button type="submit" :disabled="canCreate() ? null : true">Создать лобби</button>
                     </form>
@@ -182,7 +184,9 @@
                  x-data="gameData"
                  x-show="chosen"
                  @game-select.window="setGame($event.detail.name)">
-                <h3 x-text="name"></h3>
+                <center>
+                    <h3 x-text="name"></h3>
+                </center>
                 <h4>Игроки:</h4>
                 <ul>
                     <template x-for="player in players">
@@ -192,42 +196,34 @@
                         </li>
                     </template>
                 </ul>
-                <input type="password" x-model="password" placeholder="пароль"/>
-                <button @click="joinGame($data.name)">Войти</button>
+                <div class="flex-row flex-gap">
+                    <input type="password" x-model="password" placeholder="пароль"/>
+                    <button @click="joinGame($data.name)">Войти</button>
+                </div>
             </div>
         </div>
         {% if user.auth %}
             <div x-data="packSelectData"
+                 @submit.prevent="search()"
                  @create-toggle.window="if (show) toggle()"
                  @pack-select.window="toggle()"
                  x-show="show"
                  x-cloak>
-                <div>
-                    <form class="search-form">
-                        <input @input.debounce="search" type="search" x-model="query"/>
-                        <div class="flex-col">
-                            <select name="sortby">
-                                <option value="games" selected>
-                                    Кол-во игр
-                                </option>
-                                <option value="name">
-                                    Название
-                                </option>
-                                <option value="desc">
-                                    Описание
-                                </option>
-                            </select>
-                            <select name="order">
-                                <option value="asc">
-                                    По возрастанию
-                                </option>
-                                <option value="desc" selected>
-                                    По убыванию
-                                </option>
-                            </select>
-                        </div>
-                    </form>
-                </div>
+                <form class="search-form">
+                    <input @input.debounce.1000ms="search" type="search" x-model="query"/>
+                    <select name="sortby" x-model="field">
+                        <option value="games" selected>
+                            Кол-во игр
+                        </option>
+                        <option value="name">
+                            Название
+                        </option>
+                        <option value="desc">
+                            Описание
+                        </option>
+                    </select>
+                    <input type="checkbox" class="order" x-model="order">
+                </form>
                 <div class="pack-grid"></div>
             </div>
         {% endif %}
