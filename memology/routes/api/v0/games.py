@@ -131,13 +131,16 @@ async def kick_player(
     client_uuid = auth_data["uuid"]
     if name not in state.games:
         raise APIException(10)
+    user = state.online[uuid]
     lobby = state.games[name]
     if uuid == client_uuid:
+        user.lobby = None
         await lobby.remove_player(uuid)
         return {"response": 1}
     if not lobby.players or lobby.players[0] != client_uuid:
         raise APIException(8)
     if uuid not in lobby.players:
         raise APIException(18)
+    user.lobby = None
     await lobby.remove_player(uuid)
     return {"response": 1}
