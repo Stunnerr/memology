@@ -60,6 +60,12 @@ class API {
         return json
     }
 
+    static async kickPlayer(lobby, uuid) {
+        const res = await fetch(`/api/v0/games/${lobby}/players/${uuid}`, { method: "DELETE" })
+        const json = await res.json()
+        return json
+    }
+
     static async leaveGame(name) {
         const res = await fetch(`/api/v0/games/${name}/leave`, { method: "DELETE" })
         const json = await res.json()
