@@ -24,8 +24,8 @@ async def search_packs(search: SearchModel):
     sort = search.sort
     packs = await state.db.execute_fetchall(
         f"SELECT oid, name, tags, author, desc FROM packs \
-            WHERE (author=:author OR :author='') \
-            AND (:query='' OR packs MATCH :query) \
+            WHERE ''='' {'AND (author=:author)' if author else ''} \
+            {'AND (packs MATCH :query)' if query else ''} \
             ORDER BY {sort.field.name} {sort.order.name} \
             LIMIT :offset, :count",
         dict(
