@@ -12,7 +12,8 @@ def init():
         "CREATE TABLE IF NOT EXISTS users(uuid, username, nickname, pwdhash, role)"
     )
     con.execute(
-        "CREATE VIRTUAL TABLE IF NOT EXISTS packs USING fts5(name, tags, author, desc, games, tokenize='porter unicode61')"
+        "CREATE VIRTUAL TABLE IF NOT EXISTS packs USING fts5(name, tags, author UNINDEXED, desc, games UNINDEXED, \
+tokenize='porter unicode61')"
     )
     con.commit()
     con.close()
