@@ -108,7 +108,7 @@ async def create_pack(pack_data: PackModel, auth_data=Depends(check_auth)):
             [pack_data.name, json.dumps(pack_data.tags), uuid, pack_data.desc],
         )
     )[0]
-    os.makedirs(f"instance_data/packs/{pid}/cards1")
+    os.makedirs(f"instance_data/packs/{pid}/cards1", exist_ok=True)
     Path(f"instance_data/packs/{pid}/cards2.json").write_text("[]")
     await state.db.commit()
     return {"response": 1, "id": pid}
