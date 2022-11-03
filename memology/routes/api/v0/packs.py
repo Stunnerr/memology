@@ -23,7 +23,7 @@ async def search_packs(search: SearchModel):
     query, author, sort, offset, count = search.dict().values()
     sort = search.sort
     packs = await state.db.execute_fetchall(
-        f"SELECT oid, name, tags, author, desc FROM packs \
+        f"SELECT oid, name, tags, author, desc, games FROM packs \
             WHERE ''='' {'AND (author=:author)' if author else ''} \
             {'AND (packs MATCH :query)' if query else ''} \
             ORDER BY {sort.field.name} {sort.order.name} \
@@ -36,8 +36,8 @@ async def search_packs(search: SearchModel):
         ),
     )
     return [
-        dict(id=id, name=name, tags=tags, author=author, desc=desc)
-        for (id, name, tags, author, desc) in packs
+        dict(id=id, name=name, tags=tags, author=author, desc=desc, games=games)
+        for (id, name, tags, author, desc, games) in packs
     ]
 
 
