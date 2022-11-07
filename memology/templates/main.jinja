@@ -40,6 +40,7 @@
                         }, 5000)
                     },
                     refresh() {
+                        if (!this.canRefresh) return;
                         this.canRefresh = false
                         setTimeout(() => {
                             this.canRefresh = true
@@ -57,7 +58,7 @@
                     show: false,
                     name: '',
                     pid: 0,
-                    packname: '',
+                    packname: 'Выберите пак',
                     maxplayers: 6,
                     password: '',
                     canCreate() {
@@ -82,23 +83,31 @@
                     toggle() {
                         if (this.show) {
                             this.show = false;
-                            this.packs = this.packsView;
+                            this.packs = [...this.packsView];
                             this.packsView = [];
                         } else {
+                            this.show = true;
                             if (this.packs.length) {
-                                this.packsView = this.packs;
+                                this.packsView = [...this.packs];
                                 this.packs = [];
                             } else {
-                                setTimeout(this.search(), 200);
+                                this.search()
                             }
-                            this.show = true;
                         }
                     },
                     async search() {
-        
+                        if (!this.show) return;
+                        const packs = await API.getPacks(this.query, {
+                            field: this.field,
+                            order: this.order,
+                            count: 10,
+                            offset: this.offset
+                        });
+                        this.packsView.push(...packs);
                     },
                     loadMore() {
-        
+                        this.offset += this.count
+                        search();
                     }
                 }
             })
@@ -111,6 +120,18 @@
                     mode: "",
                     state: "",
                     password: "",
+                    root: {
+                        ["@game-select.window"](event) {
+                            if (event.detail.name == this.name) {
+                                this.chosen = false
+                                this.name = ""
+                                clearTimeout(this.timeout)
+                            }
+                            else {
+                                this.setGame(event.detail.name)
+                            }
+                        }
+                    },
                     setGame(name) {
                         clearTimeout(this.timeout);
                         getGame(name).then((game) => {
@@ -141,51 +162,34 @@
 {% endblock header %}
 {% block body %}
     <div class="columns">
-        <div class="list"
-             id="games"
-             x-data="gameListData"
+        <div x-data="gameListData"
              @refresh-list.window="$data.refresh()">
-            <button type="button"
-                    @click="$dispatch('refresh-list')"
-                    x-bind:disabled="canRefresh ? null : true">Обновить</button>
-            <button type="button" @click="$dispatch('create-toggle')">Создать</button>
-            <ul>
+            <div class="flex-row flex-gap flex-stretch">
+                <button type="button"
+                        @click="$dispatch('refresh-list')"
+                        x-bind:disabled="canRefresh ? null : true">Обновить</button>
+            {% if user.auth %}
+                <button type="button" @click="$dispatch('create-toggle')">Создать</button>
+            {% endif %}
+            </div>
+            <ul class="lobby-list">
                 <template x-for="game in gameList">
                     <li x-text="game"
+                        class="lobby"
                         :class="$data.chosen==game ? 'chosen' : ''"
-                        @click="$data.chosen=game; $dispatch('game-select', {name: game})">
+                        @click="let a = $data.chosen; $data.chosen = a == game ? '': game; $dispatch('game-select', {name: game})">
                     </li>
                 </template>
             </ul>
         </div>
         <div class="flex-col">
-            {% if user.auth %}
-                <div>
-                    <form class="flex-col flex-gap"
-                          x-cloak
-                          x-data="createData"
-                          x-show="show"
-                          @choose-pack.window="packname=$event.detail.name; pid=$event.detail.id"
-                          @create-toggle.window="show=!show;"
-                          @submit.prevent="createGame($data);">
-                        <input type="text" x-model="name" placeholder="название"/>
-                        <button type="button" @click="$dispatch('pack-select')">Выберите пак</button>
-                        <input type="hidden" name="pid" x-model="pid"/>
-                        <input type="range" x-model="maxplayers" name="maxplayers" min="2" max="20"/>
-                        <label for="maxplayers" x-text="`Игроков: ${maxplayers}`"></label>
-                        <input type="password" x-model="password" placeholder="пароль"/>
-                        <button type="submit" :disabled="canCreate() ? null : true">Создать лобби</button>
-                    </form>
-                </div>
-            {% endif %}
             <div x-cloak
-                 class="gameinfo"
-                 id="gameinfo"
+                 class="flex-grow"
                  x-data="gameData"
                  x-show="chosen"
-                 @game-select.window="setGame($event.detail.name)">
+                 x-bind="root">
                 <center>
-                    <h3 x-text="name"></h3>
+                    <h2 x-text="name"></h2>
                 </center>
                 <h4>Игроки:</h4>
                 <ul>
@@ -201,16 +205,39 @@
                     <button @click="joinGame($data.name)">Войти</button>
                 </div>
             </div>
+            {% if user.auth %}
+                <div class="flex-grow">
+                    <form class="flex-col flex-gap"
+                          x-cloak
+                          x-data="createData"
+                          x-show="show"
+                          @pack-selected.window="packname=$event.detail.name; pid=$event.detail.id"
+                          @create-toggle.window="show=!show;"
+                          @submit.prevent="createGame($data);">
+                        <center><h2>Создать игру</h2></center>
+                        <input type="text" x-model="name" placeholder="название"/>
+                        <button type="button" @click="$dispatch('pack-selector')" x-text="packname">Выберите пак</button>
+                        <input type="hidden" name="pid" x-model="pid"/>
+                        <input type="range" x-model="maxplayers" name="maxplayers" min="2" max="20"/>
+                        <label for="maxplayers" x-text="`Игроков: ${maxplayers}`"></label>
+                        <input type="password" x-model="password" placeholder="пароль"/>
+                        <button type="submit" :disabled="canCreate() ? null : true">Создать лобби</button>
+                    </form>
+                </div>
+            {% endif %}
         </div>
         {% if user.auth %}
             <div x-data="packSelectData"
-                 @submit.prevent="search()"
                  @create-toggle.window="if (show) toggle()"
-                 @pack-select.window="toggle()"
+                 @pack-selector.window="toggle()"
+                 @pack-selected="toggle()"
                  x-show="show"
                  x-cloak>
-                <form class="search-form">
-                    <input @input.debounce.1000ms="search" type="search" x-model="query"/>
+                <form class="flex-gap flex-row" @submit.prevent="search()">
+                    <input @input.debounce.1000ms="search"
+                           type="search"
+                           x-model="query"
+                           placeholder="поиск"/>
                     <select name="sortby" x-model="field">
                         <option value="games" selected>
                             Кол-во игр
@@ -224,7 +251,17 @@
                     </select>
                     <input type="checkbox" class="order" x-model="order">
                 </form>
-                <div class="pack-grid"></div>
+                <div class="pack-grid">
+                    <template x-for="pack in packsView">
+                        <div class="pack">
+                            <img :src="`/api/v0/packs/${pack.id}/icon`">
+                            <h3 x-text="pack.name"></h3>
+                            <p x-text="pack.desc"></p>
+                            <p x-text="`Игр: ${pack.games}`"></p>
+                            <button type="button" @click="$dispatch('pack-selected', {name: pack.name, id: pack.id})">Выбрать</button>
+                        </div>
+                    </template>
+                </div>
             </div>
         {% endif %}
     </div>
