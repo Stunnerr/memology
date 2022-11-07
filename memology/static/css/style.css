@@ -42,7 +42,18 @@ ul {
     word-wrap: none;
 }
 
-.chosen {
+.lobby-list {
+    background-color: #f9f9f9;
+    border-radius: 4px;
+    height: calc(100vh - 60px);
+    overflow: scroll overlay;
+}
+
+.lobby {
+    padding: 10px;
+}
+
+.lobby.chosen {
     background-color: #eee;
 }
 
@@ -56,7 +67,12 @@ ul {
 .pack-grid {
     display: grid;
     grid-gap: 10px;
-    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+
+.pack {
+    background-color: #ccc;
+    height: 300px;
 }
 
 .blur {
@@ -121,11 +137,12 @@ ul {
 input[type="text"],
 input[type="search"],
 input[type="number"],
-input[type="search"],
 input[type="password"] {
     appearance: none;
     transition: background-color 0.1s;
     border: none;
+    flex-grow: 1;
+    min-width: 100px;
     background-color: #ddd;
     padding: 12px;
     border-bottom: 2px solid #ddd;
@@ -143,7 +160,6 @@ input[type="password"].error {
 input[type="text"]:hover,
 input[type="search"]:hover,
 input[type="number"]:hover,
-input[type="search"]:hover,
 input[type="password"]:hover {
     outline: none;
     background-color: #eee;
@@ -169,11 +185,14 @@ input[type="password"]:focus-visible {
     display: flex;
     flex-direction: row;
     gap: 20px;
-    width: 100%;
 }
 
 .columns div {
     width: calc(33% - 20px);
+}
+
+.columns div div {
+    width: 100%;
 }
 
 .flex-col {
@@ -190,9 +209,9 @@ input[type="password"]:focus-visible {
     gap: 10px;
 }
 
-.search-form {
-    display: flex;
-    gap: 10px;
+.flex-grow {
+    flex-grow: 1;
+    flex-basis: 0;
 }
 
 p#anon-login {
@@ -200,6 +219,7 @@ p#anon-login {
     font-size: 0.8em;
     margin-top: -10px;
     cursor: help;
+    transition: all 0.2s;
 }
 
 button {
@@ -207,6 +227,7 @@ button {
     appearance: none;
     border: none;
     border-radius: 4px;
+    flex-grow: 1;
     border-bottom: 2px solid var(--bg-color);
     padding: 14px;
     background-color: var(--bg-color);
@@ -217,16 +238,15 @@ select {
     border: none;
     transition: background-color 0.1s;
     background-color: #ddd;
-    margin-bottom: 10px;
     padding: 12px;
     border-radius: 4px;
 }
 
 input[type="checkbox"].order {
-    margin-top: 14px;
+    margin-top: 18px;
     appearance: none;
-    width: 20px;
-    height: 20px;
+    width: 10px;
+    height: 10px;
     border: 3px solid black;
     transform: rotate(45deg);
     border-top: none;
