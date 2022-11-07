@@ -1,26 +1,26 @@
 {% extends "base.jinja" %}
 {% block head %}
     <script defer>
-    function showError(text) {
-        window.dispatchEvent('apiError')
-    }
-
-    async function login(username, password) {
-        json = await API.login(username, password)
-        if (json.error)
-            showError(json.error)
-        else
-            document.location.reload()
-    }
-
-    async function register(username, nickname, password) {
-        json = await API.register(username, nickname, password)
-        if (json.error)
-            showError(json.error)
-        else
-            document.location.reload()
-
-    }
+        function showError(text) {
+            window.dispatchEvent('apiError')
+        }
+        
+        async function login(username, password) {
+            json = await API.login(username, password)
+            if (json.error)
+                showError(json.error)
+            else
+                document.location.reload()
+        }
+        
+        async function register(username, nickname, password) {
+            json = await API.register(username, nickname, password)
+            if (json.error)
+                showError(json.error)
+            else
+                document.location.reload()
+        
+        }
     </script>
 {% endblock head %}
 {% block body -%}
@@ -53,7 +53,11 @@
                                type="password"
                                x-model="password"
                                placeholder="пароль"/>
-                        <label id="anon-login" x-show="!password" title="Вход без регистрации. В таком режиме можно только присоединяться к существующим играм.">Анонимный вход</label>
+                        <label id="anon-login"
+                               x-show="!password"
+                               title="Вход без регистрации. В таком режиме можно только присоединяться к существующим играм.">
+                            Анонимный вход
+                        </label>
                     </div>
                     <button class="login" type="submit" @api-error.camel.window="">Войти</button>
                 </form>
@@ -75,7 +79,10 @@
                            pattern=".{4,32}"
                            required/>
                     <input type="password" x-model="password" placeholder="пароль" required />
-                    <button class="login" type="submit" @api-error.camel.window="" @updateForm.window>Зарегистрироваться</button>
+                    <button class="login"
+                            type="submit"
+                            @api-error.camel.window=""
+                            updateForm.window>Зарегистрироваться</button>
                 </form>
             </div>
             <div class="auth-error"

@@ -104,7 +104,7 @@ class API {
         return json
     }
 
-    static async getPacks(query="", {author="", field="games", order=0, offset=0, count=10}) {
+    static async getPacks(query = "", { author = "", field = "games", order = 0, offset = 0, count = 10 }) {
         const res = await fetch("/api/v0/packs/", {
             headers: this.basicHeaders,
             method: "POST",

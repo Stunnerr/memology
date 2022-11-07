@@ -15,9 +15,7 @@ class BaseGameMode(ABC):
     state: GameState
     prev_state: GameState
 
-    def __init__(
-        self, players: List[str], broadcaster: WebSocketBroadcaster
-    ) -> None:
+    def __init__(self, players: List[str], broadcaster: WebSocketBroadcaster) -> None:
         self.broadcaster = broadcaster
         self.state = GameState.STATE_NOT_STARTED
         self.prev_state = GameState.STATE_NOT_STARTED

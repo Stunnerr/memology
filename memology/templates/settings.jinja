@@ -4,32 +4,30 @@
 {% endblock title %}
 {% block head %}
     <script>
-    document.addEventListener("alpine:init", () => {
-        Alpine.data("passwordData", () => {
-            return {
-                oldpass: "",
-                newpass: "",
-                newpass2: "",
-                changePassword() {
-                    if (this.newpass != this.newpass2) {
-                        this.$refs.confirm.setCustomValidity("Пароли не совпадают.")
-                        this.$refs.confirm.reportValidity()
-                    }
-                    else {
-                        this.$refs.confirm.setCustomValidity("")
-                        if (this.oldpass == this.newpass) {
-                            this.$refs.newpass.setCustomValidity("Новый пароль совпадает со старым.")
-                            this.$refs.newpass.reportValidity()
+        document.addEventListener("alpine:init", () => {
+            Alpine.data("passwordData", () => {
+                return {
+                    oldpass: "",
+                    newpass: "",
+                    newpass2: "",
+                    changePassword() {
+                        if (this.newpass != this.newpass2) {
+                            this.$refs.confirm.setCustomValidity("Пароли не совпадают.")
+                            this.$refs.confirm.reportValidity()
+                        } else {
+                            this.$refs.confirm.setCustomValidity("")
+                            if (this.oldpass == this.newpass) {
+                                this.$refs.newpass.setCustomValidity("Новый пароль совпадает со старым.")
+                                this.$refs.newpass.reportValidity()
+                            } else {
+                                this.$refs.newpass.setCustomValidity("")
+                                API.changePassword(this.oldpass, this.newpass)
+                            }
                         }
-                        else {
-                            this.$refs.newpass.setCustomValidity("")
-                            API.changePassword(this.oldpass, this.newpass)
-                        }
-                    }
-                },
-            }
+                    },
+                }
+            })
         })
-    })
     </script>
 {% endblock head %}
 {% block header %}
@@ -45,8 +43,15 @@
     <form class="flex-col"
           x-data="passwordData"
           @submit.prevent="changePassword">
-        <input type="password" x-model="oldpass" required placeholder="старый пароль"/>
-        <input type="password" x-model="newpass" x-ref="newpass" required placeholder="новый пароль"/>
+        <input type="password"
+               x-model="oldpass"
+               required
+               placeholder="старый пароль"/>
+        <input type="password"
+               x-model="newpass"
+               x-ref="newpass"
+               required
+               placeholder="новый пароль"/>
         <input type="password"
                required
                x-ref="confirm"

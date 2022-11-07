@@ -34,14 +34,16 @@ class GameMode(BaseGameMode):
         else:
             self.players.append(Player(uuid))
             role = "player"
-        await self.broadcaster.broadcast({
-            "event": {
-                "type": 8,  # player joined
-                "id": self.event_id,
-                "uuid": uuid,
-                "role": role,
+        await self.broadcaster.broadcast(
+            {
+                "event": {
+                    "type": 8,  # player joined
+                    "id": self.event_id,
+                    "uuid": uuid,
+                    "role": role,
+                }
             }
-        })
+        )
 
     async def remove_player(self, uuid):
         if self.judge.uuid == uuid:
@@ -49,14 +51,16 @@ class GameMode(BaseGameMode):
         else:
             player = [x for x in self.players if x.uuid == uuid][0]
             self.game_pack.cards1.extend(player.hand)
-        self.players.remove(player)
-        await self.broadcaster.broadcast({
-            "event": {
-                "type": 9,  # player left
-                "id": self.event_id,
-                "uuid": uuid,
+            self.players.remove(player)
+        await self.broadcaster.broadcast(
+            {
+                "event": {
+                    "type": 9,  # player left
+                    "id": self.event_id,
+                    "uuid": uuid,
+                }
             }
-        })
+        )
 
     def can_play(self):
         return bool(self.players) and bool(self.judge)
