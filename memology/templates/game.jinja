@@ -3,6 +3,7 @@
 {% block head %}
     <script>
     var ws;
+    const uuid = "{{ user.uuid }}";
     const lobby_name = "{{ user.lobby }}"
     var pack_id = {{ game.pack_id }}
     document.addEventListener("alpine:init", () => {
@@ -73,7 +74,7 @@
         })
     })
     async function leaveGame() {
-        await API.leaveGame(lobby_name)
+        await API.kickPlayer(lobby_name, uuid)
         document.location.reload()
     }
     async function startGame() {
@@ -82,7 +83,8 @@
     </script>
 {% endblock head %}
 {% block body %}
-<button @click="startGame()">Start</button>
+<button x-data @click="startGame()">Начать</button>
+<button x-data @click="leaveGame()">Выйти</button>
     <div x-data="gameData" @choose-card.window="$data.chooseCard($event.detail.id)">
         <div class="table">
             <div class="cards">
