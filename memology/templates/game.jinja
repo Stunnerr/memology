@@ -5,11 +5,7 @@
         var ws;
         const uuid = "{{ user.uuid }}";
         const lobby_name = "{{ user.lobby }}"
-        var pack_id = {
-            {
-                game.pack_id
-            }
-        }
+        var pack_id = +"{{ game.pack_id }}"
         document.addEventListener("alpine:init", () => {
             Alpine.data("gameData", () => {
                 return {
