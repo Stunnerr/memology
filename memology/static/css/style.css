@@ -45,8 +45,8 @@ ul {
 .lobby-list {
     background-color: #f9f9f9;
     border-radius: 4px;
-    height: calc(100vh - 60px);
-    overflow: scroll overlay;
+    height: calc(100vh - 108px);
+    overflow: hidden overlay;
 }
 
 .lobby {
@@ -57,22 +57,63 @@ ul {
     background-color: #eee;
 }
 
+.table {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
 .cards {
     display: flex;
     flex-direction: row;
     align-content: center;
-    justify-content: space-between center;
+    justify-content: space-around;
+    margin: 5px;
+}
+
+.card {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30vw;
+    background-color: #ccc;
+    border-radius: 10px;
+    padding: 10px;
+}
+
+.cards-user .card {
+    height: 10vh;
+}
+
+.card img {
+    width: calc(30vw - 20px);
+    height: 30vh;
+    object-fit: contain;
 }
 
 .pack-grid {
+    background-color: #f9f9f9;
     display: grid;
     grid-gap: 10px;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
 }
 
 .pack {
-    background-color: #ccc;
-    height: 300px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-items: flex-start;
+    background-color: #eee;
+    height: 360px;
+    border-radius: 4px;
+} 
+
+.pack img {
+    margin-top: 10px;
+    width: calc(100% - 20px);
+    aspect-ratio: 1;
+    height: auto;
+    object-fit: cover;
 }
 
 .blur {
