@@ -56,6 +56,7 @@ class Game:
         try:
             await self.game.play()
         except:
+            self.game.state = GameState.STATE_NOT_STARTED
             logging.exception(traceback.format_exc())
 
     async def play(self):

@@ -90,19 +90,21 @@
     </script>
 {% endblock head %}
 {% block body %}
-    <button x-data @click="startGame()">Начать</button>
-    <button x-data @click="leaveGame()">Выйти</button>
+    <div x-data class="flex-row flex-stretch">
+        <button style="flex-grow:2;" x-data @click="startGame()">Начать</button>
+        <button style="flex-grow:1;" x-data @click="leaveGame()">Выйти</button>
+    </div>
     <div x-data="gameData"
          @choose-card.window="$data.chooseCard($event.detail.id)">
         <div class="table">
-            <div class="cards">
+            <div class="cards cards-given">
                 <template x-for="card in memes">
                     <div class="card">
                         <img :src="`{{ url_for('main_page') }}api/v0/packs/${pack_id}/cards1/${card.id}`"/>
                     </div>
                 </template>
             </div>
-            <div class="cards">
+            <div class="cards cards-user">
                 <template x-for="card in texts">
                     <div class="card"
                          :class= "$data.showTable ? '' : 'blur'"
@@ -111,7 +113,7 @@
             </div>
         </div>
         <div class="hand">
-            <div class="cards">
+            <div class="cards cards-user">
                 <template x-for="card in hand">
                     <div class="card"
                          @click="$dispatch('choose-card', {id: card.id})"

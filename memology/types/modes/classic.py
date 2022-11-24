@@ -236,4 +236,13 @@ class GameMode(BaseGameMode):
                     )
             await self.event.wait()
             self.table.clear()
+            await self.broadcaster.broadcast(
+                {
+                    "event": {
+                        "type": 5,
+                        "id": self.event_id,
+                        "cnt": len(self.table),
+                    }
+                }
+            )
         logging.info("Game %s ended.")
