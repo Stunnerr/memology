@@ -42,7 +42,7 @@ ul {
     word-wrap: none;
 }
 
-.lobby-list {
+.scroll-list {
     background-color: #f9f9f9;
     border-radius: 4px;
     height: calc(100vh - 108px);
@@ -92,7 +92,7 @@ ul {
 }
 
 .pack-grid {
-    background-color: #f9f9f9;
+    padding: 10px;
     display: grid;
     grid-gap: 10px;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -100,12 +100,13 @@ ul {
 
 .pack {
     display: flex;
+    margin: 0;
     flex-direction: column;
     align-items: center;
     justify-items: flex-start;
     background-color: #eee;
-    height: 360px;
     border-radius: 4px;
+    height: fit-content;
 } 
 
 .pack img {
@@ -114,6 +115,19 @@ ul {
     aspect-ratio: 1;
     height: auto;
     object-fit: cover;
+}
+
+.pack h3 {
+    margin: 6px;
+}
+
+.pack p {
+    margin: 6px;
+}
+
+.pack button {
+    margin-bottom: 10px;
+    box-sizing: border-box;
 }
 
 .blur {
@@ -153,11 +167,11 @@ ul {
 }
 
 .tab-wrapper nav :first-child {
-    border-radius: 10px 0 0 0;
+    border-radius: 10px 0 10px 0;
 }
 
 .tab-wrapper nav :last-child {
-    border-radius: 0 10px 0 0;
+    border-radius: 0 10px 0 10px;
 }
 
 .tab-btn {
