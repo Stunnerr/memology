@@ -15,6 +15,15 @@ class WebSocketBroadcaster:
         self.last_ans = {}
         self.last_id = {}
         self.wait_id = {}
+    
+    async def remove_socket(self, uuid: str):
+        if uuid in self.sockets and self.sockets[uuid] is not None:
+            try:
+                await self.sockets[uuid].close(1001)
+            except:
+                pass
+        self.sockets.pop(uuid)
+        self.wait_id[uuid] = None
 
     async def add_socket(self, uuid: str, socket: WebSocket | None):
         if uuid in self.sockets and self.sockets[uuid] is not None:
@@ -44,5 +53,9 @@ class WebSocketBroadcaster:
         self.last_id[uuid] = event_id
 
     async def broadcast(self, message):
-        for _, socket in self.sockets.items():
-            await socket.send_json(message)
+        for uuid, socket in self.sockets.items():
+            try:
+                await socket.send_json(message)
+            except RuntimeError:
+                self.sockets[uuid] = None
+                self.wait_id[uuid] = None
