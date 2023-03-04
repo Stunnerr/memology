@@ -1,7 +1,14 @@
+/* fixes */
+
 *,
 *:before,
 *:after {
     box-sizing: border-box;
+}
+
+*:focus,
+*:focus-visible {
+    outline: none;
 }
 
 html,
@@ -16,21 +23,7 @@ ul {
     padding: 0;
 }
 
-.header {
-    margin: 10px;
-    width: calc(100% - 20px);
-    height: 40px;
-    display: flex;
-    flex-direction: row;
-    flex-wrap: nowrap;
-    justify-content: space-between;
-    align-content: center;
-}
-
-.title {
-    align-self: center;
-    justify-self: center;
-}
+/* lobby chooser styles */
 
 .user {
     display: inline-flex;
@@ -56,6 +49,8 @@ ul {
 .lobby.chosen {
     background-color: #eee;
 }
+
+/* G A M I N G styles */
 
 .table {
     display: flex;
@@ -90,6 +85,15 @@ ul {
     height: 30vh;
     object-fit: contain;
 }
+
+.card.blur {
+    filter: blur(4px);
+    -moz-user-select: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+/* pack styles */
 
 .pack-grid {
     padding: 10px;
@@ -130,25 +134,13 @@ ul {
     box-sizing: border-box;
 }
 
-.blur {
-    filter: blur(4px);
-}
+/* start page styles */
 
 .auth-form {
     display: flex;
     flex-direction: column;
     padding: 20px 40px;
     gap: 10px;
-}
-
-.center {
-    display: flex;
-    flex-direction: column;
-    width: 100vw;
-    height: 90vh;
-    align-content: center;
-    align-items: center;
-    justify-content: center;
 }
 
 .tab-wrapper {
@@ -187,6 +179,34 @@ ul {
 
 .tab-btn:disabled {
     --bg-color: #eee;
+}
+
+/* generic element styles */
+
+.header {
+    margin: 10px;
+    width: calc(100% - 20px);
+    height: 40px;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    align-content: center;
+}
+
+.title {
+    align-self: center;
+    justify-self: center;
+}
+
+.center {
+    display: flex;
+    flex-direction: column;
+    width: 100vw;
+    height: 90vh;
+    align-content: center;
+    align-items: center;
+    justify-content: center;
 }
 
 input[type="text"],
@@ -243,30 +263,11 @@ input[type="password"]:focus-visible {
 }
 
 .columns div {
-    width: calc(33% - 20px);
+    width: calc(33% - 10px);
 }
 
 .columns div div {
     width: 100%;
-}
-
-.flex-col {
-    display: flex;
-    flex-direction: column;
-}
-
-.flex-row {
-    display: flex;
-    flex-direction: row;
-}
-
-.flex-gap {
-    gap: 10px;
-}
-
-.flex-grow {
-    flex-grow: 1;
-    flex-basis: 0;
 }
 
 p#anon-login {
@@ -341,7 +342,23 @@ button:not([disabled]):active {
     filter: contrast(80%);
 }
 
-*:focus,
-*:focus-visible {
-    outline: none;
+/* bootstrap v0.1 beta */
+
+.flex-col {
+    display: flex;
+    flex-direction: column;
+}
+
+.flex-row {
+    display: flex;
+    flex-direction: row;
+}
+
+.flex-gap {
+    gap: 10px;
+}
+
+.flex-grow {
+    flex-grow: 1;
+    flex-basis: 0;
 }
