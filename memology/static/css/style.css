@@ -143,6 +143,14 @@ ul {
     gap: 10px;
 }
 
+p#anon-login {
+    color: #222;
+    font-size: 0.8em;
+    margin-top: -10px;
+    cursor: help;
+    transition: all 0.2s;
+}
+
 .tab-wrapper {
     background-color: #eee;
     border-radius: 10px;
@@ -268,14 +276,6 @@ input[type="password"]:focus-visible {
 
 .columns div div {
     width: 100%;
-}
-
-p#anon-login {
-    color: #222;
-    font-size: 0.8em;
-    margin-top: -10px;
-    cursor: help;
-    transition: all 0.2s;
 }
 
 button {
