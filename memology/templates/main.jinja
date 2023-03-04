@@ -92,17 +92,25 @@
                            x-model="query"
                            placeholder="поиск"/>
                     <select name="sortby" x-model="field">
-                        <option value="games" selected>
-                            Кол-во игр
+                        <option value="games asc">
+                            Кол-во игр (по возрастанию)
                         </option>
-                        <option value="name">
-                            Название
+                        <option value="games desc" selected>
+                            Кол-во игр (по убыванию)
                         </option>
-                        <option value="desc">
-                            Описание
+                        <option value="name asc">
+                            Название (по возрастанию)
+                        </option>
+                        <option value="name desc">
+                            Название (по убыванию)
+                        </option>
+                        <option value="desc asc">
+                            Описание (по возрастанию)
+                        </option>
+                        <option value="desc desc">
+                            Описание (по убыванию)
                         </option>
                     </select>
-                    <input type="checkbox" class="order" x-model="order">
                 </form>
                 <div class="pack-grid scroll-list">
                     <template x-for="pack in packsView">
