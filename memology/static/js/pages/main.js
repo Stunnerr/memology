@@ -74,8 +74,7 @@ document.addEventListener("alpine:init", () => {
             count: 10,
             offset: 0,
             query: "",
-            order: true,
-            field: "games",
+            field: "games asc",
             toggle() {
                 if (this.show) {
                     this.show = false;
@@ -92,10 +91,12 @@ document.addEventListener("alpine:init", () => {
                 }
             },
             async load() {
+                let [field, order] = this.field.split(' ');
+                order = order == "asc";
                 if (!this.show) return;
                 const packs = await API.getPacks(this.query, {
-                    field: this.field,
-                    order: this.order,
+                    field: field,
+                    order: order,
                     count: 10,
                     offset: this.offset
                 });
