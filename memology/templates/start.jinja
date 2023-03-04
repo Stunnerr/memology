@@ -1,26 +1,7 @@
 {% extends "base.jinja" %}
 {% block head %}
-    <script defer>
-        function showError(text) {
-            window.dispatchEvent('apiError')
-        }
-        
-        async function login(username, password) {
-            json = await API.login(username, password)
-            if (json.error)
-                showError(json.error)
-            else
-                document.location.reload()
-        }
-        
-        async function register(username, nickname, password) {
-            json = await API.register(username, nickname, password)
-            if (json.error)
-                showError(json.error)
-            else
-                document.location.reload()
-        
-        }
+    <script defer src="{{ url_for('static', path='/js/pages/start.js') }}">
+
     </script>
 {% endblock head %}
 {% block body -%}
