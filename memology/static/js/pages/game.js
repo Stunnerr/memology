@@ -2,6 +2,25 @@ var ws;
 const uuid = "{{ user.uuid }}";
 const lobby_name = "{{ user.lobby }}"
 var pack_id = +"{{ game.pack_id }}"
+var timer = null
+
+function getFractionOfTime(timePassed, time) {
+    return 1 - timePassed / time;
+}
+
+function startTimer(timeStart, time) {
+    clearInterval(timer);
+    timePassed = 0;
+    document.getElementById("progress").style.transitionDuration = "0s"
+    document.getElementById("progress").style.width = "100%"
+    document.getElementById("progress").style.transitionDuration = null
+    timer = setInterval(() => {
+        timePassed = (new Date().getTime() / 1000 - timeStart)
+        document.getElementById("progress").style.width = Math.max(0, getFractionOfTime(timePassed, time) * 100) + '%';
+    }, 1000);
+    setTimeout(() => { clearInterval(timer); }, time)
+}
+
 document.addEventListener("alpine:init", () => {
     Alpine.data("gameData", () => {
         return {
