@@ -52,6 +52,21 @@ ul {
 
 /* G A M I N G styles */
 
+.timer {
+    width: 100%;
+    height: 5vh;
+    background-color: #aaa;
+    margin: 0;
+    padding: 0;
+}
+
+.timer div {
+    height: 100%;
+    background-color: #FFEA00;
+    width: 0;
+    transition: 1s linear all;
+}
+
 .table {
     display: flex;
     flex-direction: column;
