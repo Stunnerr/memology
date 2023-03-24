@@ -67,7 +67,7 @@ async def get_image_card(pid: int, cid: int):
     return FileResponse(
         pack.cards1[cid].path,
         headers={"Content-Disposition": "inline"},
-        filename=f"pack{pid}_card1_{cid}{pack.cards1[cid].ext}",
+        filename=f"pack{pid}_card{cid + 1}{pack.cards1[cid].ext}",
     )
 
 
