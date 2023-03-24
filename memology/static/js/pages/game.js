@@ -1,24 +1,25 @@
 var ws;
-const uuid = "{{ user.uuid }}";
-const lobby_name = "{{ user.lobby }}"
-var pack_id = +"{{ game.pack_id }}"
-var timer = null
 
+var timerInterval = null, timerTimeout = null;
 function getFractionOfTime(timePassed, time) {
     return 1 - timePassed / time;
 }
 
 function startTimer(timeStart, time) {
-    clearInterval(timer);
+    clearInterval(timerInterval);
+    clearTimeout(timerTimeout);
     timePassed = 0;
-    document.getElementById("progress").style.transitionDuration = "0s"
-    document.getElementById("progress").style.width = "100%"
-    document.getElementById("progress").style.transitionDuration = null
-    timer = setInterval(() => {
-        timePassed = (new Date().getTime() / 1000 - timeStart)
+    time -= 0.4
+    timerInterval = setInterval(() => {
+        timePassed = (new Date().getTime() - timeStart) / 1000
         document.getElementById("progress").style.width = Math.max(0, getFractionOfTime(timePassed, time) * 100) + '%';
-    }, 1000);
-    setTimeout(() => { clearInterval(timer); }, time)
+        document.getElementById("progress").style.opacity = 1;
+    }, 500);
+    timerTimeout = setTimeout(() => { 
+        clearInterval(timerInterval); 
+        document.getElementById("progress").style.opacity = 0; 
+        document.getElementById("progress").style.width = "100%"; 
+    }, (time * 1000 - new Date().getTime() + timeStart) + 500)
 }
 
 document.addEventListener("alpine:init", () => {
@@ -41,6 +42,19 @@ document.addEventListener("alpine:init", () => {
                     }
                 }))
             },
+            getStateString() {
+                let state_strings = [
+                    "state_not_started",
+                    "state_started",
+                    "state_waiting_for_players",
+                    "state_players_choose",
+                    "state_judge_chooses",
+                    "state_round_end",
+                    "state_paused",
+                    "state_finished"
+                ]
+                return getLocalizedString(state_strings[this.state])
+            },
             processEvent(event) {
                 this.eventId = event.id
                 switch (event.type) {
@@ -52,11 +66,13 @@ document.addEventListener("alpine:init", () => {
                         this.hand = gameData.hand
                         this.timerStart = gameData.timer.start
                         this.timerTime = gameData.timer.time
+                        startTimer(this.timerStart, this.timerTime)
                         break;
                     case 1:
                         this.state = event.state
                         this.timerStart = event.timer.start
                         this.timerTime = event.timer.time
+                        startTimer(this.timerStart, this.timerTime)
                         break;
                     case 2:
                         this.hand = event.hand
