@@ -57,24 +57,28 @@ async def get_pack(pid: int):
     }
 
 
-@router.get("/{pid}/cards{c}/{cid}", dependencies=[Depends(check_token)])
-async def get_card(pid: int, c: int, cid: int):
-    if c not in [1, 2]:
-        raise HTTPException(404)
+@router.get("/{pid}/cards1/{cid}", dependencies=[Depends(check_token)])
+async def get_image_card(pid: int, cid: int):
     try:
         pack = await load_pack(pid, state)
     except:
         raise APIException(19)
-    c -= 1
     cid -= 1
-    if c:
-        return PlainTextResponse(pack.cards2[cid].text)
-    else:
-        return FileResponse(
-            pack.cards1[cid].path,
-            headers={"Content-Disposition": "inline"},
-            filename=f"pack{pid}_card1_{cid}{pack.cards1[cid].ext}",
-        )
+    return FileResponse(
+        pack.cards1[cid].path,
+        headers={"Content-Disposition": "inline"},
+        filename=f"pack{pid}_card1_{cid}{pack.cards1[cid].ext}",
+    )
+
+
+@router.get("/{pid}/cards2/{cid}", dependencies=[Depends(check_token)])
+async def get_text_card(pid: int, cid: int):
+    try:
+        pack = await load_pack(pid, state)
+    except:
+        raise APIException(19)
+    cid -= 1
+    return PlainTextResponse(pack.cards2[cid].text)
 
 
 @router.delete("/{pid}/cards{c}/{cid}", dependencies=[Depends(check_auth)])
