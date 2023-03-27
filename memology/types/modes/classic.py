@@ -34,6 +34,8 @@ class GameMode(BaseGameMode):
         else:
             self.players.append(Player(uuid))
             role = "player"
+        if self.judge and self.players and self.state == GameState.STATE_WAITING_FOR_PLAYERS:
+            await self.wait_for_players()
         await self.broadcaster.broadcast(
             {
                 "event": {
@@ -48,10 +50,13 @@ class GameMode(BaseGameMode):
     async def remove_player(self, uuid):
         if self.judge.uuid == uuid:
             self.judge = None
+            await self.wait_for_players()
         else:
             player = [x for x in self.players if x.uuid == uuid][0]
             self.game_pack.cards1.extend(player.hand)
             self.players.remove(player)
+            if not self.players and not self.event.is_set():
+                await self.wait_for_players()
         await self.broadcaster.broadcast(
             {
                 "event": {
@@ -65,12 +70,29 @@ class GameMode(BaseGameMode):
     def can_play(self):
         return bool(self.players) and bool(self.judge)
 
+    async def wait_for_players(self):
+        if self.state == GameState.STATE_WAITING_FOR_PLAYERS:
+            self.timer_start += time() - self.pause_time
+            self.pause_time = 0
+            await self.update_state(self.prev_state, self.timer_start, self.timer_time)
+            self.event.clear()
+        elif self.event.is_set():
+            self.prev_state = GameState.STATE_WAITING_FOR_PLAYERS
+        else:
+            self.prev_state = self.state
+            await self.update_state(
+                GameState.STATE_WAITING_FOR_PLAYERS, self.timer_start, self.timer_time
+            )
+            self.pause_time = time()
+            self.event.set()
+
     async def pause(self):
         if self.event.is_set():
             self.timer_start += time() - self.pause_time
             self.pause_time = 0
             await self.update_state(self.prev_state, self.timer_start, self.timer_time)
-            self.event.clear()
+            if self.prev_state != GameState.STATE_WAITING_FOR_PLAYERS:
+                self.event.clear()
         else:
             self.prev_state = self.state
             await self.update_state(
@@ -221,9 +243,8 @@ class GameMode(BaseGameMode):
             await self.event.wait()
             await self.update_state(GameState.STATE_ROUND_END, time(), 5)
             logging.info("Funniest meme: %s + %s", self.current_meme, self.won_card)
+            await asyncio.sleep(5)
             for player in self.players:
-                # if player.uuid == self.won_card.owner_id:
-                #     player.prizes.append(self.current_meme)
                 await self.event.wait()
                 if len(player.hand) < 3:
                     cnt = max(len(player.hand) - 3, -len(self.game_pack.cards2))
