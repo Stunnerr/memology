@@ -1,25 +1,30 @@
 var ws;
 
-var timerInterval = null, timerTimeout = null;
+var timerTimeout = null;
+
 function getFractionOfTime(timePassed, time) {
     return 1 - timePassed / time;
 }
 
 function startTimer(timeStart, time) {
-    clearInterval(timerInterval);
+    var progressBar = document.getElementById("progress");
     clearTimeout(timerTimeout);
-    timePassed = 0;
-    time -= 0.4
-    timerInterval = setInterval(() => {
-        timePassed = (new Date().getTime() - timeStart) / 1000
-        document.getElementById("progress").style.width = Math.max(0, getFractionOfTime(timePassed, time) * 100) + '%';
-        document.getElementById("progress").style.opacity = 1;
-    }, 500);
-    timerTimeout = setTimeout(() => { 
-        clearInterval(timerInterval); 
-        document.getElementById("progress").style.opacity = 0; 
-        document.getElementById("progress").style.width = "100%"; 
-    }, (time * 1000 - new Date().getTime() + timeStart) + 500)
+    var timePassed = (new Date().getTime() - timeStart) / 1000;
+    progressBar.style.opacity = 1;
+    progressBar.animate(
+        [
+            { "width": Math.max(0, getFractionOfTime(timePassed, time) * 100) + "%" }, 
+            { "width": "0%" }
+        ], 
+        Math.max(0, time - timePassed) * 1000
+    );
+    // timerInterval = setInterval(() => {
+    //     timePassed = (new Date().getTime() - timeStart) / 1000
+    //     document.getElementById("progress").style.width = Math.max(0, getFractionOfTime(timePassed, time) * 100) + '%';
+    // }, 500);
+    timerTimeout = setTimeout(() => {
+        document.getElementById("progress").style.opacity = 0;
+    }, Math.max(0, (time * 1000 - new Date().getTime() + timeStart) - 500))
 }
 
 document.addEventListener("alpine:init", () => {
