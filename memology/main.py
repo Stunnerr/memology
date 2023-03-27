@@ -8,7 +8,6 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from fastapi.staticfiles import StaticFiles
-import uvicorn
 from passlib.hash import bcrypt
 from uuid import uuid4
 from memology import utils
@@ -38,10 +37,6 @@ async def pydantic_handler(request: Request, exc: RequestValidationError):
         status_code=422,
         content={"error": exc.errors()[0]},
     )
-
-
-def main():
-    uvicorn.run(app, host="0.0.0.0", port=8000)
 
 
 @app.on_event("startup")

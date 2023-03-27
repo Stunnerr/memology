@@ -1,6 +1,6 @@
 from pathlib import Path
 import sqlite3
-import memology.main as main
+import uvicorn
 
 
 def init():
@@ -21,4 +21,4 @@ tokenize='porter unicode61')"
 
 if __name__ == "__main__":
     init()
-    main.main()
+    uvicorn.run("memology.main:app", host="0.0.0.0", port=8000, reload=True)
