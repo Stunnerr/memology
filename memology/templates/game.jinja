@@ -2,6 +2,11 @@
 {% block title -%}Игра {{ user.lobby }}{% endblock %}
 {% block head %}
     <script src="{{ url_for('static', path='/js/pages/game.js') }}"></script>
+    <script>
+        const uuid = "{{ user.uuid }}";
+        const lobby_name = "{{ user.lobby }}"
+        var pack_id = +"{{ game.pack_id }}"
+    </script>
 {% endblock head %}
 {% block body %}
     <div x-data class="flex-row flex-stretch">
@@ -14,6 +19,7 @@
          @choose-card.window="$data.chooseCard($event.detail.id)">
         <div class="timer">
             <div id="progress"></div>
+            <p x-text="$data.getStateString()"></p>
         </div>
         <div class="table">
             <div class="cards cards-given">
