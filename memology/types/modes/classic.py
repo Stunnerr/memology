@@ -27,13 +27,13 @@ class GameMode(BaseGameMode):
         self.event.set()
 
     async def add_player(self, uuid):
-        role = None
+        player = Player(uuid)
         if not self.judge:
-            self.judge = Player(uuid)
-            role = "judge"
+            player.role = "judge"
+            self.judge = player
         else:
-            self.players.append(Player(uuid))
-            role = "player"
+            player.role = "player"
+            self.players.append(player)
         if self.judge and self.players and self.state == GameState.STATE_WAITING_FOR_PLAYERS:
             await self.wait_for_players()
         await self.broadcaster.broadcast(
@@ -42,7 +42,7 @@ class GameMode(BaseGameMode):
                     "type": 8,  # player joined
                     "id": self.event_id,
                     "uuid": uuid,
-                    "role": role,
+                    "role": player.role,
                 }
             }
         )
@@ -117,6 +117,7 @@ class GameMode(BaseGameMode):
             state=self.state.value,
             timer={"start": int(self.timer_start * 1000), "time": self.timer_time},
             table=[x.dict() for x in self.table],
+            role=player.role,
             meme=self.current_meme.dict() if self.current_meme else None,
             hand=[x.dict() for x in player.hand],
         )
@@ -175,7 +176,7 @@ class GameMode(BaseGameMode):
                     "event": {
                         "type": 3,
                         "id": self.event_id,
-                        "meme": self.current_meme.dict(),
+                        "memes": [self.current_meme.dict()],
                     }
                 }
             )
@@ -262,8 +263,9 @@ class GameMode(BaseGameMode):
                     "event": {
                         "type": 5,
                         "id": self.event_id,
-                        "cnt": len(self.table),
+                        "cnt": 0,
                     }
                 }
             )
         logging.info("Game %s ended.")
+        await self.update_state(GameState.STATE_FINISHED)
