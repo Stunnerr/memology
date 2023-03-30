@@ -16,7 +16,7 @@
         <button style="flex-grow:1;" x-data @click="leaveGame()">Выйти</button>
     </div>
     <div x-data="gameData"
-         @choose-card.window="$data.chooseCard($event.detail.id)">
+         @choose-card.window="$data.chooseCard($event.detail.id, $event.detail.type)">
         <div class="timer">
             <div id="progress"></div>
             <p x-text="$data.getStateString()"></p>
@@ -33,10 +33,15 @@
                 </template>
             </div>
             <div class="cards cards-user">
-                <template x-for="card in texts">
+                <template x-for="card in table">
                     <div class="card"
-                         :class= "$data.showTable ? '' : 'blur'"
-                         x-text="card.text"></div>
+                         @click="$dispatch('choose-card', {id: card.id, type: 'table'})"
+                         :class= "$data.showTable ? '' : 'blur'">
+                        <template x-if="card.img">
+                            <img :src="`{{ url_for('main_page') }}api/v0/packs/${pack_id}/cards1/${card.img.id}`"/>
+                        </template>
+                        <p x-text="card.text"></p>
+                    </div>
                 </template>
             </div>
         </div>
@@ -44,8 +49,12 @@
             <div class="cards cards-user">
                 <template x-for="card in hand">
                     <div class="card"
-                         @click="$dispatch('choose-card', {id: card.id})"
-                         x-text="card.text"></div>
+                         @click="$dispatch('choose-card', {id: card.id, type: 'hand'})">
+                        <template x-if="card.img">
+                            <img :src="`{{ url_for('main_page') }}api/v0/packs/${pack_id}/cards1/${card.img.id}`"/>
+                        </template>
+                        <p x-text="card.text"></p>
+                    </div>
                 </template>
             </div>
         </div>

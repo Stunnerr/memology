@@ -34,12 +34,23 @@ document.addEventListener("alpine:init", () => {
             eventId: 0,
             timerStart: 0,
             timerTime: 0,
+            role: "",
             canChoose: false,
             showTable: false,
             memes: [],
-            texts: [],
+            table: [],
             hand: [],
-            chooseCard(id) {
+            chooseCard(id, type) {
+                if (role == "player" && type == "table")
+                    return
+                if (role == "judge" && type == "hand")
+                    return
+                if (type == "table") {
+                    this.table.splice(this.table.findIndex(x=>x.id==id), 1)
+                }
+                else if (type == "hand"){
+                    this.hand.splice(this.hand.findIndex(x=>x.id==id), 1)
+                }
                 ws.send(JSON.stringify({
                     answer: {
                         event_id: this.eventId,
@@ -66,7 +77,7 @@ document.addEventListener("alpine:init", () => {
                     case 0:
                         gameData = event.game_data
                         this.state = gameData.state
-                        this.texts = gameData.table
+                        this.table = gameData.table
                         this.memes = [gameData.meme].filter(n => n)
                         this.hand = gameData.hand
                         this.timerStart = gameData.timer.start
@@ -83,25 +94,28 @@ document.addEventListener("alpine:init", () => {
                         this.hand = event.hand
                         break;
                     case 3:
-                        this.memes = [event.meme].filter(n => n)
+                        this.memes = event.memes.filter(n => n)
                         break;
                     case 4:
                         this.canChoose = true
                         break;
                     case 5:
-                        while (this.texts.length < event.cnt) {
-                            this.texts.push({
+                        while (this.table.length < event.cnt) {
+                            this.table.push({
                                 text: "ты че читаешь тебе нельзя читать это"
                             })
+                        }
+                        while (this.table.length > event.cnt) {
+                            this.table.pop()
                         }
                         break;
                     case 6:
                         this.showTable = true;
-                        this.texts = event.cards
+                        this.table = event.cards
                         break;
                     case 7:
-                        this.memes = [event.meme].filter(n => n)
-                        this.texts = [event.card].filter(n => n)
+                        event.card.img = event.meme
+                        this.memes = [event.card].filter(n => n)
                         this.winner = event.user
                         break;
                 }
