@@ -1,0 +1,8 @@
+{
+    "event_waiting": "Waiting for start",
+    "event_player_choose": "Players choose cards",
+    "event_judge_choose": "Judge picks best card",
+    "event_winner": "Winner: {0}!",
+    "event_player_join": "{0} joined.",
+    "event_player_left": "{0} left."
+}

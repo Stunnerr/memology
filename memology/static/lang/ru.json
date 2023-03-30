@@ -1,0 +1,12 @@
+{
+    "state_not_started": "Игра не начата",
+    "state_started": "Игра начата",
+    "state_waiting_for_players": "Ожидание игроков",
+    "state_players_choose": "Игроки выбирают карточки",
+    "state_judge_chooses": "Судья выбирает лучшую карточку",
+    "state_round_end": "Раунд закончен. Победитель: {0}",
+    "state_paused": "Игра приостановлена",
+    "state_finished": "Игра завершена",
+    "player_join": "{0} присоединился.",
+    "player_left": "{0} вышел."
+}
