@@ -11,7 +11,7 @@ from hashlib import sha256
 from memology.dependencies.access import check_token, check_auth
 from memology.main import state
 from memology.types.models import PackModel, SearchModel
-from memology.types.pack import Card
+from memology.types.pack import Card, Image
 from memology.utils import load_pack
 from memology.types.exceptions import APIException
 
@@ -64,10 +64,12 @@ async def get_image_card(pid: int, cid: int):
     except:
         raise APIException(19)
     cid -= 1
+    if len(pack.cards1) < cid:
+        raise APIException(21)
     return FileResponse(
-        pack.cards1[cid].path,
+        pack.cards1[cid].img.path,
         headers={"Content-Disposition": "inline"},
-        filename=f"pack{pid}_card{cid + 1}{pack.cards1[cid].ext}",
+        filename=f"pack{pid}_card{cid + 1}{pack.cards1[cid].img.ext}",
     )
 
 
@@ -77,6 +79,8 @@ async def get_text_card(pid: int, cid: int):
         pack = await load_pack(pid, state)
     except:
         raise APIException(19)
+    if len(pack.cards2) < cid:
+        raise APIException(21)
     cid -= 1
     return PlainTextResponse(pack.cards2[cid].text)
 
@@ -99,7 +103,7 @@ async def delete_card(pid: int, c: int, cid: int):
             await cards_json.seek(0)
             await cards_json.write(json.dumps(j))
     else:
-        os.remove(pack.cards1[cid].path)
+        os.remove(pack.cards1[cid].img.path)
         return {"response": 1}
 
 
@@ -129,14 +133,15 @@ async def update_pack(pid: int, pack_data: PackModel, auth_data=Depends(check_au
         raise APIException(8)
     pack_dict = pack_data.dict()
     name, tags, desc = pack_dict.values()
-    fields = (pid,) + tuple(
-        [name for (name, _) in filter(lambda x: x[1], pack_dict.items())]
-    )
+    fields = (pid,) + tuple(filter(lambda x: pack_dict[x] is not None, pack_dict))
     values = tuple(x + "=:" + x for x in fields)
     await state.db.execute(
         f"UPDATE INTO packs{fields} SET {values} WHERE oid=:pid",
         dict(name=name, tags=tags, desc=desc, pid=pid),
     )
+    pack.name = name
+    pack.tags = tags
+    pack.desc = desc
     await state.db.commit()
     return {"response": 1}
 
@@ -205,7 +210,7 @@ async def add_card1(
     async with aiofiles.open(name, "wb") as saved_file:
         while content := await file.read(4096):
             await saved_file.write(content)
-    pack.cards1.append(Card(id=len(pack.cards1), path=name, ext=ext))
+    pack.cards1.append(Card(img=Image(id=len(pack.cards1), path=name, ext=ext)))
     return {"response": 1}
 
 

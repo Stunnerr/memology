@@ -3,18 +3,28 @@ from typing import List
 import random
 
 
-class Card(BaseModel):
+class Image(BaseModel):
     id: int
     path: str | None
     ext: str | None
+
+    class Config:
+        fields = {
+            "path": {"exclude": True},
+            "ext": {"exclude": True},
+        }
+        extra = Extra.allow
+
+
+class Card(BaseModel):
+    id: int
+    img: Image | None
     text: str | None
     owner_id: str | None
 
     class Config:
         fields = {
             "owner_id": {"exclude": True},
-            "path": {"exclude": True},
-            "ext": {"exclude": True},
         }
         extra = Extra.allow
 
